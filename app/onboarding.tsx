@@ -55,7 +55,7 @@ export default function OnboardingScreen() {
         const err = await saveProfile(selected);
         setLoading(false);
         if (err) setError(err);
-        // Navigation handled by auth listener in _layout.tsx once profile exists
+
     };
 
     return (
