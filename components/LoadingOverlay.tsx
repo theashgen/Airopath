@@ -1,45 +1,41 @@
 import { useEffect, useRef } from "react";
-import { View, Text, StyleSheet, Animated } from "react-native";
-import { ACCENT } from "../constants";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { useTheme } from "./ThemeContext";
 
-export default function LoadingOverlay() {
-  const pulse1 = useRef(new Animated.Value(0.3)).current;
-  const pulse2 = useRef(new Animated.Value(0.3)).current;
-  const pulse3 = useRef(new Animated.Value(0.3)).current;
+export default function LoadingOverlay({ message }: { message?: string }) {
+  const { theme: t } = useTheme();
 
-  const animateDot = (anim: Animated.Value, delay: number) => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(anim, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.timing(anim, { toValue: 0.3, duration: 400, useNativeDriver: true }),
-      ])
-    ).start();
-  };
+  // ✅ Each ref declared at the top level - NOT inside a loop/map (Rules of Hooks)
+  const anim0 = useRef(new Animated.Value(0.2)).current;
+  const anim1 = useRef(new Animated.Value(0.2)).current;
+  const anim2 = useRef(new Animated.Value(0.2)).current;
+  const anims = [anim0, anim1, anim2];
 
   useEffect(() => {
-    animateDot(pulse1, 0);
-    animateDot(pulse2, 150);
-    animateDot(pulse3, 300);
+    anims.forEach((a, i) => {
+      Animated.loop(Animated.sequence([
+        Animated.delay(i * 140),
+        Animated.timing(a, { toValue: 1, duration: 300, useNativeDriver: true }),
+        Animated.timing(a, { toValue: 0.2, duration: 300, useNativeDriver: true }),
+      ])).start();
+    });
   }, []);
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.dots}>
-        {[pulse1, pulse2, pulse3].map((anim, i) => (
-          <Animated.View key={i} style={[styles.dot, { opacity: anim }]} />
+    <View style={s.wrap}>
+      <View style={s.dots}>
+        {anims.map((a, i) => (
+          <Animated.View key={i} style={[s.dot, { backgroundColor: t.accent, opacity: a }]} />
         ))}
       </View>
-      <Text style={styles.title}>ANALYZING ROUTES</Text>
-      <Text style={styles.sub}>Fetching AQI data along each path...</Text>
+      <Text style={[s.label, { color: t.sheetTextSub }]}>{message || "Fetching AQI data…"}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap:  { alignItems: "center", paddingVertical: 40 },
-  dots:  { flexDirection: "row", gap: 8, marginBottom: 16 },
-  dot:   { width: 8, height: 8, borderRadius: 4, backgroundColor: ACCENT },
-  title: { color: "#ffffff", fontWeight: "900", fontSize: 13, letterSpacing: 3, marginBottom: 6 },
-  sub:   { color: "#444444", fontSize: 11, letterSpacing: 1 },
+const s = StyleSheet.create({
+  wrap: { alignItems: "center", paddingVertical: 40 },
+  dots: { flexDirection: "row", gap: 6, marginBottom: 14 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  label: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
 });

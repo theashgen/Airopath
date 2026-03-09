@@ -1,147 +1,134 @@
+import { Feather } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Animated,
-} from "react-native";
-import { ACCENT, ROUTE_STROKES, getRiskStyle, getCigLabel } from "../constants";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { RISK, type RiskLevel } from "../constants/theme";
+import { useTheme } from "./ThemeContext";
 
-interface RouteCardProps {
+interface Props {
   route: any;
   index: number;
-  selected: boolean;
-  onPress: () => void;
-  animDelay?: number;
 }
 
-export default function RouteCard({ route, index, selected, onPress, animDelay = 0 }: RouteCardProps) {
-  const risk        = getRiskStyle(route.summary.risk_level);
-  const strokeColor = ROUTE_STROKES[index] ?? ACCENT;
-  const aqiPct      = Math.min((route.summary.avg_aqi / 300) * 100, 100);
-  const cigs        = route.summary.cigarettes ?? 0;
-  const cigInfo     = getCigLabel(cigs);
+// AQI gradient bar segments: green → yellow → orange → red
+const GRADIENT = ["#00C853", "#64DD17", "#FFD600", "#FF6D00", "#D50000"];
 
-  // Slide-up + fade animation on mount
-  const slideAnim = useRef(new Animated.Value(40)).current;
-  const fadeAnim  = useRef(new Animated.Value(0)).current;
+function AqiBar({ aqi }: { aqi: number }) {
+  const pct = Math.min(aqi / 300, 1);
+  return (
+    <View style={bar.wrap}>
+      {/* Track */}
+      <View style={bar.track}>
+        {GRADIENT.map((c, i) => (
+          <View key={i} style={[bar.seg, { backgroundColor: c }]} />
+        ))}
+      </View>
+      {/* Thumb */}
+      <View style={[bar.thumb, { left: `${pct * 100}%` as any }]} />
+    </View>
+  );
+}
+
+const bar = StyleSheet.create({
+  wrap: { height: 14, justifyContent: "center", marginTop: 4 },
+  track: { flexDirection: "row", height: 5, borderRadius: 3, overflow: "hidden" },
+  seg: { flex: 1 },
+  thumb: { position: "absolute", width: 11, height: 11, borderRadius: 6, backgroundColor: "#fff", borderWidth: 2, borderColor: "#333", marginLeft: -5 },
+});
+
+export default function RouteCard({ route, index }: Props) {
+  const { theme: t, isDark } = useTheme();
+  const risk = RISK[route.summary.risk_level as RiskLevel] ?? RISK.Unhealthy;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 400,
-        delay: animDelay,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        delay: animDelay,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
+    Animated.timing(fadeAnim, {
+      toValue: 1, duration: 260, useNativeDriver: true,
+    }).start();
+  }, [index]);
+
+  const isRecommended = !!route.recommended;
 
   return (
-    <Animated.View style={{ transform: [{ translateY: slideAnim }], opacity: fadeAnim }}>
-      <TouchableOpacity
-        onPress={onPress}
-        activeOpacity={0.88}
-        style={[styles.card, selected && { borderColor: strokeColor, backgroundColor: "#0c0c0c" }]}
-      >
-        {/* Recommended tag */}
-        {route.recommended && (
-          <View style={[styles.recBadge, { backgroundColor: ACCENT }]}>
-            <Text style={styles.recText}>★ SAFEST ROUTE</Text>
-          </View>
-        )}
-
-        {/* Header row */}
-        <View style={[styles.headerRow, route.recommended && { marginTop: 10 }]}>
-          <View style={styles.leftCol}>
-            <View style={[styles.dot, { backgroundColor: strokeColor }]} />
-            <View>
-              <Text style={styles.routeName}>{route.name}</Text>
-              <View style={[styles.riskPill, { backgroundColor: risk.bg }]}>
-                <Text style={[styles.riskText, { color: risk.text }]}>{risk.label}</Text>
-              </View>
-            </View>
-          </View>
-          <View style={styles.aqiCol}>
-            <Text style={[styles.aqiNum, { color: strokeColor }]}>{route.summary.avg_aqi}</Text>
-            <Text style={styles.aqiUnit}>AQI</Text>
-          </View>
-        </View>
-
-        {/* AQI progress bar */}
-        <View style={styles.barBg}>
-          <Animated.View
-            style={[styles.barFill, { width: `${aqiPct}%` as any, backgroundColor: strokeColor }]}
+    <Animated.View style={{ opacity: fadeAnim }}>
+      {/* ── Icon + title ── */}
+      <View style={s.titleRow}>
+        <View style={[s.iconBubble, { backgroundColor: t.bg }]}>
+          <Feather
+            name={route.mode === 'walking' ? 'user' : 'wind'}
+            size={24}
+            color={t.text}
           />
         </View>
+        <View style={s.titleCol}>
+          {isRecommended && (
+            <Text style={[s.badge, { color: t.sheetText }]}>RECOMMENDED</Text>
+          )}
+          <Text style={[s.title, { color: t.sheetText }]}>
+            {route.name}
+          </Text>
+          {/* Activity mode tag */}
+          <Text style={[s.modeBadge, { color: t.sheetTextSub }]}>
+            {route.mode === 'walking' ? 'Walking' : 'Cycling'} · ~{route.summary.speed_kmh} km/h
+          </Text>
+        </View>
+      </View>
 
-        {/* Cigarette row */}
-        <View style={[styles.cigRow, selected && { borderColor: strokeColor + "30" }]}>
-          <View style={styles.cigLeft}>
-            <Text style={styles.cigEmoji}>🚬</Text>
-            <View>
-              <Text style={styles.cigTitle}>Cigarette Equivalent</Text>
-              <Text style={styles.cigSub}>{cigInfo.emoji} {cigInfo.label}</Text>
-            </View>
-          </View>
-          <View style={styles.cigRight}>
-            <Text style={[styles.cigVal, { color: selected ? strokeColor : "#ffffff" }]}>
-              {cigs}
+      {/* ── Stats row ── */}
+      <View style={s.statsRow}>
+        <View style={s.statCell}>
+          <Text style={[s.statLabel, { color: t.sheetTextSub }]}>Air quality</Text>
+          <Text style={[s.statValue, { color: risk.color }]}>{risk.label}</Text>
+        </View>
+        <View style={[s.divider, { backgroundColor: t.sheetBorder }]} />
+        <View style={s.statCell}>
+          <Text style={[s.statLabel, { color: t.sheetTextSub }]}>Est. time</Text>
+          <Text style={[s.statValue, { color: t.sheetText }]}>
+            {route.summary.duration_min} min
+          </Text>
+        </View>
+        <View style={[s.divider, { backgroundColor: t.sheetBorder }]} />
+        <View style={s.statCell}>
+          <Text style={[s.statLabel, { color: t.sheetTextSub }]}>Distance</Text>
+          <Text style={[s.statValue, { color: t.sheetText }]}>
+            {route.summary.distance_km} km
+          </Text>
+        </View>
+      </View>
+
+      {/* ── AQI gradient bar ── */}
+      <View style={s.barSection}>
+        <AqiBar aqi={route.summary.avg_aqi} />
+        {/* Rich footer: AQI + cigar consumption by activity */}
+        <View style={s.aqiFooter}>
+          <Text style={[s.aqiNote, { color: t.sheetTextSub }]}>
+            AQI {route.summary.avg_aqi}
+          </Text>
+          <View style={s.cigaretteRow}>
+            <Feather name="alert-circle" size={12} color={t.sheetTextSub} />
+            <Text style={[s.aqiNote, { color: t.sheetTextSub }]}>
+              {route.summary.cigarettes} cig equiv. while {route.mode === 'walking' ? 'walking' : 'cycling'}
             </Text>
-            <Text style={styles.cigUnit2}>cigs</Text>
           </View>
         </View>
-
-        {/* Stats */}
-        <View style={styles.statsRow}>
-          {[
-            { label: "DIST",    value: `${route.summary.distance_km}km` },
-            { label: "TIME",    value: `${route.summary.duration_min}m`  },
-            { label: "INHALED", value: `${route.summary.exposure_mg}mg`  },
-          ].map(({ label, value }) => (
-            <View key={label} style={[styles.statBox, selected && { borderColor: "#2a2a2a" }]}>
-              <Text style={styles.statVal}>{value}</Text>
-              <Text style={styles.statLbl}>{label}</Text>
-            </View>
-          ))}
-        </View>
-      </TouchableOpacity>
+      </View>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  card:       { backgroundColor: "#0a0a0a", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#1c1c1c", marginBottom: 10 },
-  recBadge:   { alignSelf: "flex-start", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 6 },
-  recText:    { color: "#000000", fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
-  headerRow:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  leftCol:    { flexDirection: "row", alignItems: "center", gap: 10 },
-  dot:        { width: 10, height: 10, borderRadius: 5 },
-  routeName:  { color: "#ffffff", fontWeight: "900", fontSize: 17, letterSpacing: 0.5 },
-  riskPill:   { marginTop: 4, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 2, alignSelf: "flex-start" },
-  riskText:   { fontSize: 9, fontWeight: "800", letterSpacing: 1.5 },
-  aqiCol:     { alignItems: "flex-end" },
-  aqiNum:     { fontSize: 34, fontWeight: "900", lineHeight: 38 },
-  aqiUnit:    { color: "#333333", fontSize: 10, fontWeight: "700", letterSpacing: 2 },
-  barBg:      { height: 2, backgroundColor: "#181818", borderRadius: 1, marginBottom: 12, overflow: "hidden" },
-  barFill:    { height: 2, borderRadius: 1 },
-  cigRow:     { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#0e0e0e", borderRadius: 10, borderWidth: 1, borderColor: "#1c1c1c", padding: 12, marginBottom: 10 },
-  cigLeft:    { flexDirection: "row", alignItems: "center", gap: 10 },
-  cigEmoji:   { fontSize: 24 },
-  cigTitle:   { color: "#ffffff", fontWeight: "700", fontSize: 12 },
-  cigSub:     { color: "#444444", fontSize: 10, marginTop: 2 },
-  cigRight:   { alignItems: "flex-end" },
-  cigVal:     { fontWeight: "900", fontSize: 22 },
-  cigUnit2:   { color: "#444444", fontSize: 10, letterSpacing: 1 },
-  statsRow:   { flexDirection: "row", gap: 8 },
-  statBox:    { flex: 1, backgroundColor: "#000000", borderRadius: 8, borderWidth: 1, borderColor: "#181818", padding: 10, alignItems: "center" },
-  statVal:    { color: "#ffffff", fontWeight: "800", fontSize: 13 },
-  statLbl:    { color: "#333333", fontSize: 9, letterSpacing: 1.5, marginTop: 2 },
+const s = StyleSheet.create({
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 },
+  iconBubble: { width: 56, height: 56, borderRadius: 18, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  titleCol: { flex: 1, gap: 2 },
+  badge: { fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
+  title: { fontSize: 26, fontWeight: "900", letterSpacing: -0.5 },
+  modeBadge: { fontSize: 12, fontWeight: "600" },
+  statsRow: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
+  statCell: { flex: 1, gap: 4 },
+  statLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  statValue: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
+  divider: { width: 1, height: 40, marginHorizontal: 12 },
+  barSection: { marginBottom: 4 },
+  aqiFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
+  cigaretteRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  aqiNote: { fontSize: 12, fontWeight: "600" },
 });

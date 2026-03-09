@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "sam-front",
+    "name": "AeroPath",
     "slug": "sam-front",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -44,7 +44,13 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": false
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "269156e6-fc92-430a-a4bc-e95f2685543d"
+      }
     }
   }
 }
