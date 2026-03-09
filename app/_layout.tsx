@@ -9,6 +9,7 @@ LogBox.ignoreLogs([
 ]);
 
 import { AuthProvider, useAuth } from "@/components/AuthContext";
+import { ThemeProvider } from "@/components/ThemeContext";
 
 // ── Auth gate: redirects based on session + profile ──────────────────────────
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -48,17 +49,19 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 // ── Root layout ───────────────────────────────────────────────────────────────
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <AuthGate>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
-          <Stack.Screen name="register" options={{ headerShown: false, animation: "slide_from_right" }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "slide_from_right" }} />
-          <Stack.Screen name="modal" options={{ presentation: "modal", title: "Modal" }} />
-        </Stack>
-        <StatusBar style="light" />
-      </AuthGate>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AuthGate>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
+            <Stack.Screen name="register" options={{ headerShown: false, animation: "slide_from_right" }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "slide_from_right" }} />
+            <Stack.Screen name="modal" options={{ presentation: "modal", title: "Modal" }} />
+          </Stack>
+          <StatusBar style="light" />
+        </AuthGate>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

@@ -1,4 +1,4 @@
-{
+export default {
   "expo": {
     "name": "AeroPath",
     "slug": "sam-front",
@@ -50,7 +50,12 @@
       "router": {},
       "eas": {
         "projectId": "269156e6-fc92-430a-a4bc-e95f2685543d"
-      }
+      },
+      googleMapsKey: process.env.GOOGLE_MAPS_API_KEY,
+      supabaseUrl: process.env.WAQI_TOKEN,
+      orsKey: process.env.ORS_KEY,
+      supabaseUrl: process.env.SUPABASE_URL,
+      supabaseAnon: process.env.SUPABASE_ANON
     }
   }
 }

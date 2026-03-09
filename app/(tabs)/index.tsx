@@ -12,7 +12,7 @@ import LoadingOverlay from "@/components/LoadingOverlay";
 import LocationSearch, { LatLon } from "@/components/LocationSearch";
 import PinBar from "@/components/PinBar";
 import RouteCard from "@/components/RouteCard";
-import { ThemeProvider, useTheme } from "@/components/ThemeContext";
+import { useTheme } from "@/components/ThemeContext";
 import { analyzeRoutes, TravelMode } from "@/lib/routeService";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from 'expo-haptics';
@@ -25,7 +25,7 @@ function Screen() {
   const mapRef = useRef<MapView>(null);
   const sheetRef = useRef<{ snapTo: (y: number) => void } | null>(null);
   const flatListRef = useRef<any>(null);
-  const { theme: t, isDark, toggle } = useTheme();
+  const { theme: t, isDark } = useTheme();
 
   const [searchTarget, setSearchTarget] = useState<"start" | "end" | null>(null);
   const [mode, setMode] = useState<Mode>(null);
@@ -166,13 +166,6 @@ function Screen() {
           ATMOS<Text style={{ color: t.accent }}>ROUTE</Text>
         </Text>
         <View style={s.headerRight}>
-          <TouchableOpacity
-            onPress={toggle}
-            style={[s.toggleBtn, { backgroundColor: t.surface, borderColor: t.border }]}
-            activeOpacity={0.7}
-          >
-            <Feather name={isDark ? "sun" : "moon"} size={16} color={t.text} />
-          </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.push("/profile")}
             style={[s.profileBtn, { backgroundColor: t.surface, borderColor: t.border }]}
@@ -366,9 +359,7 @@ function Screen() {
 export default function Index() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <Screen />
-      </ThemeProvider>
+      <Screen />
     </SafeAreaProvider>
   );
 }
