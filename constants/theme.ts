@@ -1,53 +1,116 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
+export const API_URL = "http://REDACTED_LOCAL_IP:3000";
+export const GOOGLE_MAPS_API_KEY = "REDACTED_GOOGLE_MAPS_KEY";
+export const SUPABASE_URL = "REDACTED_SUPABASE_URL";   // e.g. https://xxxx.supabase.co
+export const SUPABASE_ANON = "REDACTED_SUPABASE_ANON";
+// Google OAuth — get these from console.cloud.google.com → APIs → Credentials
+export const GOOGLE_WEB_CLIENT_ID = "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com";
+export const GOOGLE_ANDROID_CLIENT_ID = "YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com";
 
-import { Platform } from 'react-native';
+export const ACCENT = "#AAFF00";
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+export const ROUTE_COLORS = ["#AAFF00", "#4A90E2", "#FF9500"];
 
-export const Colors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-  },
+export const RISK = {
+  Good: { color: "#34C759", label: "Good" },
+  Moderate: { color: "#FF9500", label: "Moderate" },
+  Unhealthy: { color: "#FF3B30", label: "Unhealthy" },
+} as const;
+
+export type RiskLevel = keyof typeof RISK;
+
+// ── Stark Monochromatic Theme (Light) ─────────────────────────────────────────
+export const starkLight = {
+  bg: "#ffffff",
+  surface: "#ffffff",
+  surface2: "#f9f9f9",
+  border: "#e5e5e5",
+  border2: "#cccccc",
+  text: "#000000",
+  textSub: "#888888",
+  textMuted: "#aaaaaa",
+  accent: "#000000",
+  btnText: "#ffffff",
+  chipBorder: "#e5e5e5",
+  badgeBg: "rgba(0,0,0,0.9)",
+  hintBg: "#f9f9f9",
+  hintBorder: "#e5e5e5",
+  hintText: "#000000",
+  sheetBg: "#000000", // Inverse
+  sheetText: "#ffffff",
+  sheetTextSub: "#aaaaaa",
+  sheetBorder: "#333333",
+  mapStyle: [
+    { elementType: "geometry", stylers: [{ color: "#f5f5f5" }] },
+    { elementType: "labels.text.fill", stylers: [{ color: "#616161" }] },
+    { elementType: "labels.text.stroke", stylers: [{ color: "#f5f5f5" }] },
+    { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+    { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#eeeeee" }] },
+    { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#dadada" }] },
+    { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#9e9e9e" }] },
+    { featureType: "water", elementType: "geometry", stylers: [{ color: "#e0e0e0" }] },
+    { featureType: "poi", elementType: "geometry", stylers: [{ color: "#eeeeee" }] },
+    { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#f5f5f5" }] },
+    { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#d6d6d6" }] },
+  ],
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+// ── Stark Monochromatic Theme (Dark) ──────────────────────────────────────────
+export const starkDark = {
+  bg: "#000000",
+  surface: "#0a0a0a",
+  surface2: "#111111",
+  border: "#2a2a2a",
+  border2: "#444444",
+  text: "#ffffff",
+  textSub: "#999999",
+  textMuted: "#666666",
+  accent: "#ffffff",
+  btnText: "#000000",
+  chipBorder: "#2a2a2a",
+  badgeBg: "rgba(255,255,255,0.9)",
+  hintBg: "#111111",
+  hintBorder: "#2a2a2a",
+  hintText: "#ffffff",
+  sheetBg: "#ffffff", // Inverse
+  sheetText: "#000000",
+  sheetTextSub: "#666666",
+  sheetBorder: "#dedede",
+  mapStyle: [
+    { elementType: "geometry", stylers: [{ color: "#000000" }] },
+    { elementType: "labels.text.fill", stylers: [{ color: "#bbbbbb" }] },
+    { elementType: "labels.text.stroke", stylers: [{ color: "#000000" }] },
+    { featureType: "road", elementType: "geometry", stylers: [{ color: "#111111" }] },
+    { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#161616" }] },
+    { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#1e1e1e" }] },
+    { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#888888" }] },
+    { featureType: "water", elementType: "geometry", stylers: [{ color: "#0a0a0a" }] },
+    { featureType: "poi", elementType: "geometry", stylers: [{ color: "#0f0f0f" }] },
+    { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#070707" }] },
+    { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#222222" }] },
+  ],
+};
+
+export const dark = starkDark;
+export const light = starkLight;
+
+export type Theme = typeof dark;
+
+// Expo template compatibility – used by boilerplate ui components
+export const Colors = {
+  light: {
+    text: light.text,
+    background: light.bg,
+    tint: light.accent,
+    icon: light.textSub,
+    tabIconDefault: light.textMuted,
+    tabIconSelected: light.accent,
   },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+  dark: {
+    text: dark.text,
+    background: dark.bg,
+    tint: dark.accent,
+    icon: dark.textSub,
+    tabIconDefault: dark.textMuted,
+    tabIconSelected: dark.accent,
   },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+};
