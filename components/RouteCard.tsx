@@ -104,9 +104,9 @@ export default function RouteCard({ route, index }: Props) {
             AQI {route.summary.avg_aqi}
           </Text>
           <View style={s.cigaretteRow}>
-            <Feather name="alert-circle" size={12} color={t.sheetTextSub} />
+            <Feather name="alert-circle" size={12} color={t.sheetTextSub} style={{ marginTop: 2 }} />
             <Text style={[s.aqiNote, { color: t.sheetTextSub }]}>
-              {route.summary.cigarettes} cig equiv. while {route.mode === 'walking' ? 'walking' : 'cycling'}
+              {route.summary.cigarettes} cig equiv.{"\n"}while {route.mode === 'walking' ? 'walking' : 'cycling'}
             </Text>
           </View>
         </View>
@@ -129,6 +129,6 @@ const s = StyleSheet.create({
   divider: { width: 1, height: 40, marginHorizontal: 12 },
   barSection: { marginBottom: 4 },
   aqiFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
-  cigaretteRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  cigaretteRow: { flexDirection: "row", alignItems: "flex-start", gap: 6, flex: 1, justifyContent: "flex-end" },
   aqiNote: { fontSize: 12, fontWeight: "600" },
 });

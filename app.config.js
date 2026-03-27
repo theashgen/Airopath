@@ -40,6 +40,22 @@ export default {
             "backgroundColor": "#000000"
           }
         }
+      ],
+      [
+        "expo-health-connect",
+        {
+          "permissions": ["HeartRate"]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "minSdkVersion": 26
+          }
+        }
       ]
     ],
     "experiments": {
