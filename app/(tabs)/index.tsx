@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
-  Dimensions, FlatList, StatusBar, StyleSheet,
-  Text, TouchableOpacity, View,
+  Dimensions, FlatList,
+  StatusBar, StyleSheet,
+  Text, TouchableOpacity, View
 } from "react-native";
-import MapView, { Circle, MapPressEvent, Marker, Polyline } from "react-native-maps";
+import MapView, { Circle, MapPressEvent, Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import BottomSheet, { SNAP } from "@/components/BottomSheet";
@@ -45,15 +46,18 @@ function Screen() {
   const activeRoute = sortedRoutes[cardIndex] ?? null;
 
   // Must be declared at top level — not inside JSX (Rules of Hooks)
-  const onViewableChanged = useCallback(({ viewableItems }: any) => {
+  const onViewableChanged = useRef(({ viewableItems }: any) => {
     if (viewableItems[0]) {
       const idx = viewableItems[0].index ?? 0;
-      if (idx !== cardIndex) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setCardIndex(idx);
-      }
+      setCardIndex((prev) => {
+        if (prev !== idx) {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          return idx;
+        }
+        return prev;
+      });
     }
-  }, [cardIndex]);
+  }).current;
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
 
   /* ── Location search ──────────────────────────────────────── */
@@ -167,6 +171,13 @@ function Screen() {
         </Text>
         <View style={s.headerRight}>
           <TouchableOpacity
+            onPress={() => router.push("/heartbeat")}
+            style={[s.profileBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            activeOpacity={0.7}
+          >
+            <Feather name="activity" size={16} color={t.text} />
+          </TouchableOpacity>
+          <TouchableOpacity
             onPress={() => router.push("/profile")}
             style={[s.profileBtn, { backgroundColor: t.surface, borderColor: t.border }]}
             activeOpacity={0.7}
@@ -249,6 +260,7 @@ function Screen() {
         <MapView
           ref={mapRef}
           style={StyleSheet.absoluteFillObject}
+          provider={PROVIDER_GOOGLE}
           customMapStyle={t.mapStyle}
           onPress={onMapPress}
           initialRegion={{ latitude: 31.3260, longitude: 75.5762, latitudeDelta: 0.12, longitudeDelta: 0.12 }}
@@ -257,7 +269,7 @@ function Screen() {
             <Polyline key={r.name + "-" + i}
               coordinates={r.map_data.coordinates.map(([lon, lat]: number[]) => ({ latitude: lat, longitude: lon }))}
               strokeColor={getRouteColor(i, i === cardIndex)}
-              strokeWidth={i === cardIndex ? 5 : 2}
+              strokeWidth={i === cardIndex ? 7 : 4}
               lineDashPattern={i === cardIndex ? undefined : [4, 4]}
             />
           ))}
