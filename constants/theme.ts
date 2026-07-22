@@ -1,17 +1,17 @@
 import Constants from "expo-constants";
 
-export const API_URL = "http://REDACTED_LOCAL_IP:3000";
-export const GOOGLE_MAPS_API_KEY = Constants.expoConfig?.extra?.googleMapsKey ?? "REDACTED_GOOGLE_MAPS_KEY";
-export const SUPABASE_URL = Constants.expoConfig?.extra?.supabaseUrl ?? "REDACTED_SUPABASE_URL";
-export const SUPABASE_ANON = Constants.expoConfig?.extra?.supabaseAnon ?? "REDACTED_SUPABASE_ANON";
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+export const GOOGLE_MAPS_API_KEY = Constants.expoConfig?.extra?.googleMapsKey ?? "";
+export const SUPABASE_URL = Constants.expoConfig?.extra?.supabaseUrl ?? "";
+export const SUPABASE_ANON = Constants.expoConfig?.extra?.supabaseAnon ?? "";
 
 // Route & AQI service keys
-export const WAQI_TOKEN = Constants.expoConfig?.extra?.waqiToken ?? 'REDACTED_WAQI_TOKEN';
-export const ORS_KEY = Constants.expoConfig?.extra?.orsKey ?? 'REDACTED_ORS_KEY';
+export const WAQI_TOKEN = Constants.expoConfig?.extra?.waqiToken ?? "";
+export const ORS_KEY = Constants.expoConfig?.extra?.orsKey ?? "";
 
 // Google OAuth — get these from console.cloud.google.com → APIs → Credentials
-export const GOOGLE_WEB_CLIENT_ID = "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com";
-export const GOOGLE_ANDROID_CLIENT_ID = "YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com";
+export const GOOGLE_WEB_CLIENT_ID = Constants.expoConfig?.extra?.googleWebClientId ?? "";
+export const GOOGLE_ANDROID_CLIENT_ID = Constants.expoConfig?.extra?.googleAndroidClientId ?? "";
 
 export const ACCENT = "#AAFF00";
 
