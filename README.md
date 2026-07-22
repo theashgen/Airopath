@@ -1,9 +1,10 @@
-# AiroPath 🌿
+<p align="center">
+  <img src="./assets/Airopath.png" alt="AiroPath — Air-quality-aware routing" width="100%" />
+</p>
 
 **Air-quality-aware routing for cyclists and pedestrians.**  
 AiroPath calculates multiple routes between two points and ranks them by real-time AQI (Air Quality Index) — so you can choose the cleanest path, not just the fastest one.
 
----
 
 ## Features
 
