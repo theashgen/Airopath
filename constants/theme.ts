@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+export const API_URL = Constants.expoConfig?.extra?.apiUrl ?? "http://localhost:3000";
 export const GOOGLE_MAPS_API_KEY = Constants.expoConfig?.extra?.googleMapsKey ?? "";
 export const SUPABASE_URL = Constants.expoConfig?.extra?.supabaseUrl ?? "";
 export const SUPABASE_ANON = Constants.expoConfig?.extra?.supabaseAnon ?? "";

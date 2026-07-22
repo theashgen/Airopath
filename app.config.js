@@ -47,12 +47,7 @@ export default {
           }
         }
       ],
-      [
-        "expo-health-connect",
-        {
-          "permissions": ["HeartRate"]
-        }
-      ],
+
       [
         "expo-build-properties",
         {

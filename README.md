@@ -12,9 +12,8 @@ AiroPath calculates multiple routes between two points and ranks them by real-ti
 |---|---|
 | 🗺️ **AQI-aware routing** | Fetches live AQI data along each route and scores them by air quality |
 | 🚴 **Multi-mode** | Supports cycling and walking travel modes via OpenRouteService |
-| 📍 **Location search** | Google Places-powered autocomplete for start/end points |
+| 📍 **Location search** | Nominatim (OpenStreetMap) autocomplete for start/end points with current location detection |
 | 📊 **Route cards** | Side-by-side route comparison with distance, duration, and AQI score |
-| 💓 **Heart rate** | Reads live heart rate data via Android Health Connect |
 | 🔐 **Auth** | Email/password + Google OAuth via Supabase |
 | 🌗 **Dark / Light theme** | Stark monochromatic theme that auto-follows system preference |
 
@@ -27,7 +26,6 @@ AiroPath calculates multiple routes between two points and ranks them by real-ti
 - **Routing**: [OpenRouteService API](https://openrouteservice.org/)
 - **Air Quality**: [WAQI API](https://aqicn.org/api/)
 - **Auth & DB**: [Supabase](https://supabase.com/)
-- **Health**: [React Native Health Connect](https://github.com/matinzd/react-native-health-connect) (Android only)
 - **Language**: TypeScript
 
 ---
@@ -38,14 +36,13 @@ AiroPath calculates multiple routes between two points and ranks them by real-ti
 sam-front/
 ├── app/
 │   ├── (tabs)/
-│   │   ├── index.tsx        # Main map & route screen
-│   │   └── heartbeat.tsx    # Heart rate monitor screen
+│   │   └── index.tsx        # Main map & route screen
 │   ├── login.tsx            # Login screen
 │   ├── register.tsx         # Registration screen
 │   ├── onboarding.tsx       # Onboarding flow
 │   └── profile.tsx          # User profile
 ├── components/
-│   ├── LocationSearch.tsx   # Google Places autocomplete input
+│   ├── LocationSearch.tsx   # Nominatim-powered place search with GPS fallback
 │   ├── RouteCard.tsx        # Route summary card with AQI score
 │   ├── BottomSheet.tsx      # Draggable bottom sheet
 │   ├── PinBar.tsx           # Start/end pin selection bar
