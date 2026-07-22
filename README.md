@@ -1,50 +1,160 @@
-# Welcome to your Expo app 👋
+# AiroPath 🌿
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Air-quality-aware routing for cyclists and pedestrians.**  
+AiroPath calculates multiple routes between two points and ranks them by real-time AQI (Air Quality Index) — so you can choose the cleanest path, not just the fastest one.
 
-## Get started
+---
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+| Feature | Description |
+|---|---|
+| 🗺️ **AQI-aware routing** | Fetches live AQI data along each route and scores them by air quality |
+| 🚴 **Multi-mode** | Supports cycling and walking travel modes via OpenRouteService |
+| 📍 **Location search** | Google Places-powered autocomplete for start/end points |
+| 📊 **Route cards** | Side-by-side route comparison with distance, duration, and AQI score |
+| 💓 **Heart rate** | Reads live heart rate data via Android Health Connect |
+| 🔐 **Auth** | Email/password + Google OAuth via Supabase |
+| 🌗 **Dark / Light theme** | Stark monochromatic theme that auto-follows system preference |
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Tech Stack
 
-In the output, you'll find options to open the app in a
+- **Framework**: [Expo](https://expo.dev) (React Native) with [Expo Router](https://docs.expo.dev/router/introduction/) (file-based routing)
+- **Maps**: `react-native-maps` with Google Maps provider
+- **Routing**: [OpenRouteService API](https://openrouteservice.org/)
+- **Air Quality**: [WAQI API](https://aqicn.org/api/)
+- **Auth & DB**: [Supabase](https://supabase.com/)
+- **Health**: [React Native Health Connect](https://github.com/matinzd/react-native-health-connect) (Android only)
+- **Language**: TypeScript
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Project Structure
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+sam-front/
+├── app/
+│   ├── (tabs)/
+│   │   ├── index.tsx        # Main map & route screen
+│   │   └── heartbeat.tsx    # Heart rate monitor screen
+│   ├── login.tsx            # Login screen
+│   ├── register.tsx         # Registration screen
+│   ├── onboarding.tsx       # Onboarding flow
+│   └── profile.tsx          # User profile
+├── components/
+│   ├── LocationSearch.tsx   # Google Places autocomplete input
+│   ├── RouteCard.tsx        # Route summary card with AQI score
+│   ├── BottomSheet.tsx      # Draggable bottom sheet
+│   ├── PinBar.tsx           # Start/end pin selection bar
+│   ├── AuthContext.tsx      # Auth state provider
+│   └── ThemeContext.tsx     # Theme provider
+├── lib/
+│   ├── routeService.ts      # Route fetching + AQI scoring logic
+│   └── supabase.ts          # Supabase client
+├── constants/
+│   └── theme.ts             # Design tokens, colors, map styles
+├── app.config.js            # Expo config (reads from .env)
+└── .env.example             # Environment variable template
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## Getting Started
 
-To learn more about developing your project with Expo, look at the following resources:
+### Prerequisites
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- [Node.js](https://nodejs.org/) 18+
+- [Bun](https://bun.sh/) (preferred) or npm
+- [Expo CLI](https://docs.expo.dev/more/expo-cli/)
+- Android Studio / Xcode (for native builds)
 
-## Join the community
+### 1. Clone the repo
 
-Join our community of developers creating universal apps.
+```bash
+git clone https://github.com/S-Axhwin/Airopath.git
+cd Airopath
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 2. Install dependencies
+
+```bash
+bun install
+# or
+npm install
+```
+
+### 3. Set up environment variables
+
+```bash
+cp .env.example .env
+```
+
+Then fill in your keys in `.env`:
+
+```env
+GOOGLE_MAPS_API_KEY=""       # Google Cloud Console → Maps SDK for Android/iOS
+WAQI_TOKEN=""                # https://aqicn.org/data-platform/token/
+ORS_KEY=""                   # https://openrouteservice.org/dev/#/login
+SUPABASE_URL=""              # Supabase project → Settings → API
+SUPABASE_ANON=""             # Supabase project → Settings → API → anon key
+API_URL=""                   # Your backend URL (e.g. http://localhost:3000)
+GOOGLE_WEB_CLIENT_ID=""      # Google Cloud Console → OAuth 2.0 Credentials
+GOOGLE_ANDROID_CLIENT_ID=""  # Google Cloud Console → OAuth 2.0 Credentials
+```
+
+> **Never commit `.env`** — it is gitignored. Use `.env.example` as a template.
+
+### 4. Run the app
+
+```bash
+# Start Expo dev server
+npx expo start
+
+# Run on Android
+npx expo run:android
+
+# Run on iOS
+npx expo run:ios
+```
+
+---
+
+## Environment Variables
+
+All secrets are injected through `app.config.js` via `process.env` and accessed in the app via `expo-constants`. No secrets are hardcoded in source.
+
+| Variable | Where to get it |
+|---|---|
+| `GOOGLE_MAPS_API_KEY` | [Google Cloud Console](https://console.cloud.google.com) → APIs & Services → Credentials |
+| `WAQI_TOKEN` | [aqicn.org/data-platform/token](https://aqicn.org/data-platform/token/) |
+| `ORS_KEY` | [openrouteservice.org](https://openrouteservice.org/dev/#/login) |
+| `SUPABASE_URL` | Supabase Dashboard → Project Settings → API |
+| `SUPABASE_ANON` | Supabase Dashboard → Project Settings → API → `anon` key |
+| `GOOGLE_WEB_CLIENT_ID` | Google Cloud Console → OAuth 2.0 Client IDs → Web |
+| `GOOGLE_ANDROID_CLIENT_ID` | Google Cloud Console → OAuth 2.0 Client IDs → Android |
+
+---
+
+## How Route Scoring Works
+
+1. **Fetch routes** — OpenRouteService returns up to 3 alternative routes for the selected travel mode.
+2. **Sample AQI** — WAQI API is queried every ~3 km along each route; results are cached to avoid redundant calls.
+3. **Score** — Routes are ranked by average AQI. Lower AQI = cleaner air = better score.
+4. **Display** — Each route card shows distance, estimated duration, and a color-coded AQI badge (Good / Moderate / Unhealthy).
+
+---
+
+## Contributing
+
+1. Fork the repo
+2. Create a feature branch: `git checkout -b feat/your-feature`
+3. Commit your changes: `git commit -m 'feat: add your feature'`
+4. Push and open a PR
+
+---
+
+## License
+
+MIT
