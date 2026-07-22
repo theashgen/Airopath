@@ -1,6 +1,6 @@
-mport { GOOGLE_MAPS_API_KEY } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
+import * as Location from "expo-location";
 import {
     ActivityIndicator,
     FlatList,
@@ -18,31 +18,68 @@ import { useTheme } from "./ThemeContext";
 export type LatLon = { latitude: number; longitude: number };
 
 interface Suggestion {
-    placeId: string;
+    id: string;
     mainText: string;
     secondaryText: string;
+    lat: number;
+    lon: number;
 }
 
 interface Props {
     visible: boolean;
     target: "start" | "end";
     onSelect: (label: string, coords: LatLon) => void;
-    onTapMap: () => void;   // fallback: user wants to tap map
+    onTapMap: () => void;
     onClose: () => void;
 }
 
-const DEBOUNCE_MS = 300;
+const DEBOUNCE_MS = 400;
+
+// Nominatim usage policy requires a valid User-Agent
+const NOMINATIM_HEADERS = {
+    "User-Agent": "AiroPath/1.0 (ashwin.sathiyamoorthy.d@gmail.com)",
+    "Accept-Language": "en",
+};
 
 export default function LocationSearch({ visible, target, onSelect, onTapMap, onClose }: Props) {
-    const { theme: t, isDark } = useTheme();
+    const { theme: t } = useTheme();
     const insets = useSafeAreaInsets();
     const inputRef = useRef<TextInput>(null);
 
     const [query, setQuery] = useState("");
     const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
     const [loading, setLoading] = useState(false);
+    const [locating, setLocating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const useCurrentLocation = async () => {
+        setLocating(true);
+        setError(null);
+        try {
+            const { status } = await Location.requestForegroundPermissionsAsync();
+            if (status !== "granted") throw new Error("Location permission denied");
+
+            const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+            const { latitude, longitude } = pos.coords;
+
+            // Reverse-geocode with Nominatim to get a readable label
+            const res = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+                { headers: NOMINATIM_HEADERS }
+            );
+            const json = await res.json();
+            const label = json.display_name
+                ? (json.display_name as string).split(", ").slice(0, 2).join(", ")
+                : "My Location";
+
+            onSelect(label, { latitude, longitude });
+        } catch (e: any) {
+            setError(e.message ?? "Could not get location");
+        } finally {
+            setLocating(false);
+        }
+    };
 
     // Focus input when opened
     useEffect(() => {
@@ -55,26 +92,35 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
     }, [visible]);
 
     const fetchSuggestions = useCallback(async (text: string) => {
-        if (!text.trim()) { setSuggestions([]); return; }
+        if (text.trim().length < 2) { setSuggestions([]); return; }
         setLoading(true);
         setError(null);
         try {
             const url =
-                `https://maps.googleapis.com/maps/api/place/autocomplete/json` +
-                `?input=${encodeURIComponent(text)}&language=en&key=${GOOGLE_MAPS_API_KEY}`;
-            const res = await fetch(url);
-            const json = await res.json();
-            if (json.status !== "OK" && json.status !== "ZERO_RESULTS") {
-                throw new Error(json.error_message ?? json.status);
-            }
-            const mapped: Suggestion[] = (json.predictions ?? []).map((p: any) => ({
-                placeId: p.place_id,
-                mainText: p.structured_formatting?.main_text ?? p.description,
-                secondaryText: p.structured_formatting?.secondary_text ?? "",
-            }));
+                `https://nominatim.openstreetmap.org/search` +
+                `?q=${encodeURIComponent(text)}` +
+                `&format=json&limit=8&addressdetails=1`;
+
+            const res = await fetch(url, { headers: NOMINATIM_HEADERS });
+            if (!res.ok) throw new Error(`Nominatim error: ${res.status}`);
+            const json: any[] = await res.json();
+
+            const mapped: Suggestion[] = json.map((item) => {
+                // Split display_name into a main part and secondary part
+                const parts = (item.display_name as string).split(", ");
+                const mainText = parts.slice(0, 2).join(", ");
+                const secondaryText = parts.slice(2).join(", ");
+                return {
+                    id: item.place_id.toString(),
+                    mainText,
+                    secondaryText,
+                    lat: parseFloat(item.lat),
+                    lon: parseFloat(item.lon),
+                };
+            });
             setSuggestions(mapped);
         } catch (e: any) {
-            setError(e.message);
+            setError(e.message ?? "Search failed");
         } finally {
             setLoading(false);
         }
@@ -86,26 +132,10 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
         debounceRef.current = setTimeout(() => fetchSuggestions(text), DEBOUNCE_MS);
     };
 
-    const pickPlace = async (s: Suggestion) => {
+    // Nominatim returns coords directly — no second API call needed
+    const pickPlace = (s: Suggestion) => {
         Keyboard.dismiss();
-        setLoading(true);
-        try {
-            const url =
-                `https://maps.googleapis.com/maps/api/place/details/json` +
-                `?place_id=${s.placeId}&fields=geometry&key=${GOOGLE_MAPS_API_KEY}`;
-            const res = await fetch(url);
-            const json = await res.json();
-            if (json.status !== "OK") throw new Error(json.error_message ?? json.status);
-            const loc = json.result.geometry.location;
-            onSelect(s.mainText, {
-                latitude: loc.lat,
-                longitude: loc.lng,
-            });
-        } catch (e: any) {
-            setError(e.message);
-        } finally {
-            setLoading(false);
-        }
+        onSelect(s.mainText, { latitude: s.lat, longitude: s.lon });
     };
 
     const isStart = target === "start";
@@ -149,7 +179,7 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
                     <FlatList
                         keyboardShouldPersistTaps="handled"
                         data={suggestions}
-                        keyExtractor={(item) => item.placeId}
+                        keyExtractor={(item) => item.id}
                         ItemSeparatorComponent={() => (
                             <View style={[s.sep, { backgroundColor: t.border }]} />
                         )}
@@ -175,7 +205,33 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
                     />
                 )}
 
-                {/* ── Empty / no-key state ── */}
+                {/* ── Current location shortcut (start pin only) ── */}
+                {isStart && query.length === 0 && (
+                    <TouchableOpacity
+                        style={[s.currentLocBtn, { borderBottomColor: t.border }]}
+                        onPress={useCurrentLocation}
+                        activeOpacity={0.7}
+                        disabled={locating}
+                    >
+                        <View style={[s.pinIcon, { backgroundColor: t.surface2 }]}>
+                            {locating
+                                ? <ActivityIndicator size="small" color={t.accent} />
+                                : <Feather name="navigation" size={16} color={t.accent} />
+                            }
+                        </View>
+                        <View style={s.textCol}>
+                            <Text style={[s.main, { color: t.accent }]}>
+                                {locating ? "Getting location…" : "Use current location"}
+                            </Text>
+                            <Text style={[s.secondary, { color: t.textMuted }]}>
+                                Auto-detect where you are
+                            </Text>
+                        </View>
+                        {!locating && <Feather name="chevron-right" size={16} color={t.textMuted} />}
+                    </TouchableOpacity>
+                )}
+
+                {/* ── Empty state ── */}
                 {!loading && !error && suggestions.length === 0 && query.length === 0 && (
                     <View style={s.emptyWrap}>
                         <Text style={[s.emptyHint, { color: t.textMuted }]}>
@@ -216,7 +272,8 @@ const s = StyleSheet.create({
     main: { fontSize: 14, fontWeight: "600", marginBottom: 2 },
     secondary: { fontSize: 12 },
     sep: { height: 1, marginLeft: 60 },
-    emptyWrap: { flex: 1, alignItems: "center", paddingTop: 48 },
+    currentLocBtn: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
+    emptyWrap: { flex: 1, alignItems: "center", paddingTop: 32, gap: 8 },
     emptyHint: { fontSize: 13 },
     footer: { borderTopWidth: 1, paddingTop: 12, paddingHorizontal: 16 },
     mapBtn: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1 },
