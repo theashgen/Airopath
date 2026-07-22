@@ -73,11 +73,14 @@ export default {
       "eas": {
         "projectId": "269156e6-fc92-430a-a4bc-e95f2685543d"
       },
+      apiUrl: process.env.API_URL,
       googleMapsKey: process.env.GOOGLE_MAPS_API_KEY,
-      supabaseUrl: process.env.WAQI_TOKEN,
+      waqiToken: process.env.WAQI_TOKEN,
       orsKey: process.env.ORS_KEY,
       supabaseUrl: process.env.SUPABASE_URL,
-      supabaseAnon: process.env.SUPABASE_ANON
+      supabaseAnon: process.env.SUPABASE_ANON,
+      googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
+      googleAndroidClientId: process.env.GOOGLE_ANDROID_CLIENT_ID
     }
   }
 }
