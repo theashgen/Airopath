@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import {
   Dimensions, FlatList,
   StatusBar, StyleSheet,
@@ -16,8 +16,12 @@ import RouteCard from "@/components/RouteCard";
 import { useTheme } from "@/components/ThemeContext";
 import { analyzeRoutes, TravelMode } from "@/lib/routeService";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from 'expo-haptics';
+import * as Location from 'expo-location';
 import { router } from "expo-router";
+
+const LOCATION_CACHE_KEY = "@airopath_last_location";
 
 type Mode = "start" | "end" | null;
 
@@ -40,6 +44,62 @@ function Screen() {
   const [loadingMsg, setLoadingMsg] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [travelMode, setTravelMode] = useState<TravelMode>('cycling');
+  const [mapRegion, setMapRegion] = useState({
+    latitude: 31.3260, longitude: 75.5762, latitudeDelta: 0.12, longitudeDelta: 0.12,
+  });
+
+  // ── Location on mount ─────────────────────────────────────────
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+
+        if (status === 'granted') {
+          // ── Stage 1: instant — use last known OS position ──────
+          const applyCoords = (coords: LatLon, label = 'My Location') => {
+            setStartPin(coords);
+            setStartLabel(label);
+            setMapRegion({ ...coords, latitudeDelta: 0.04, longitudeDelta: 0.04 });
+            mapRef.current?.animateToRegion(
+              { ...coords, latitudeDelta: 0.04, longitudeDelta: 0.04 }, 400
+            );
+          };
+
+          const last = await Location.getLastKnownPositionAsync();
+          if (last) {
+            const coords: LatLon = { latitude: last.coords.latitude, longitude: last.coords.longitude };
+            applyCoords(coords);
+            // also persist immediately so denial-fallback has fresh data
+            AsyncStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(coords));
+          }
+
+          // ── Stage 2: background — get a fresh fix quietly ──────
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }).then(pos => {
+            const fresh: LatLon = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+            // only move if meaningfully different from what's showing (>~50 m)
+            const delta = Math.abs(fresh.latitude - (last?.coords.latitude ?? 0))
+                        + Math.abs(fresh.longitude - (last?.coords.longitude ?? 0));
+            if (!last || delta > 0.0005) applyCoords(fresh);
+            AsyncStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(fresh));
+          }).catch(() => { /* ignore — stage 1 already showed something */ });
+
+        } else {
+          // Permission denied — fall back to AsyncStorage cache for map centre
+          const cached = await AsyncStorage.getItem(LOCATION_CACHE_KEY);
+          if (cached) {
+            const coords: LatLon = JSON.parse(cached);
+            setMapRegion({ ...coords, latitudeDelta: 0.04, longitudeDelta: 0.04 });
+            mapRef.current?.animateToRegion(
+              { ...coords, latitudeDelta: 0.04, longitudeDelta: 0.04 }, 600
+            );
+          }
+        }
+      } catch {
+        // Silently fall back to default region
+      }
+    })();
+  }, []);
+
 
   // sorted ascending by AQI so best route is first
   const sortedRoutes = [...routes].sort((a, b) => a.summary.avg_aqi - b.summary.avg_aqi);
@@ -167,7 +227,7 @@ function Screen() {
       {/* ── Header ── */}
       <View style={[s.header, { borderBottomColor: t.border }]}>
         <Text style={[s.logo, { color: t.text }]}>
-          ATMOS<Text style={{ color: t.accent }}>ROUTE</Text>
+          AIRO<Text style={{ color: t.accent }}>PATH</Text>
         </Text>
         <View style={s.headerRight}>
           <TouchableOpacity
@@ -263,7 +323,7 @@ function Screen() {
           provider={PROVIDER_GOOGLE}
           customMapStyle={t.mapStyle}
           onPress={onMapPress}
-          initialRegion={{ latitude: 31.3260, longitude: 75.5762, latitudeDelta: 0.12, longitudeDelta: 0.12 }}
+          initialRegion={mapRegion}
         >
           {sortedRoutes.map((r, i) => (
             <Polyline key={r.name + "-" + i}
