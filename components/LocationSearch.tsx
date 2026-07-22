@@ -1,4 +1,4 @@
-import { GOOGLE_MAPS_API_KEY } from "@/constants/theme";
+mport { GOOGLE_MAPS_API_KEY } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -59,23 +59,18 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
         setLoading(true);
         setError(null);
         try {
-            const res = await fetch(
-                "https://places.googleapis.com/v1/places:autocomplete",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-Goog-Api-Key": GOOGLE_MAPS_API_KEY,
-                    },
-                    body: JSON.stringify({ input: text, languageCode: "en" }),
-                }
-            );
+            const url =
+                `https://maps.googleapis.com/maps/api/place/autocomplete/json` +
+                `?input=${encodeURIComponent(text)}&language=en&key=${GOOGLE_MAPS_API_KEY}`;
+            const res = await fetch(url);
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error?.message ?? `HTTP ${res.status}`);
-            const mapped: Suggestion[] = (json.suggestions ?? []).map((s: any) => ({
-                placeId: s.placePrediction.placeId,
-                mainText: s.placePrediction.structuredFormat?.mainText?.text ?? s.placePrediction.text.text,
-                secondaryText: s.placePrediction.structuredFormat?.secondaryText?.text ?? "",
+            if (json.status !== "OK" && json.status !== "ZERO_RESULTS") {
+                throw new Error(json.error_message ?? json.status);
+            }
+            const mapped: Suggestion[] = (json.predictions ?? []).map((p: any) => ({
+                placeId: p.place_id,
+                mainText: p.structured_formatting?.main_text ?? p.description,
+                secondaryText: p.structured_formatting?.secondary_text ?? "",
             }));
             setSuggestions(mapped);
         } catch (e: any) {
@@ -95,20 +90,16 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
         Keyboard.dismiss();
         setLoading(true);
         try {
-            const res = await fetch(
-                `https://places.googleapis.com/v1/places/${s.placeId}`,
-                {
-                    headers: {
-                        "X-Goog-Api-Key": GOOGLE_MAPS_API_KEY,
-                        "X-Goog-FieldMask": "location",
-                    },
-                }
-            );
+            const url =
+                `https://maps.googleapis.com/maps/api/place/details/json` +
+                `?place_id=${s.placeId}&fields=geometry&key=${GOOGLE_MAPS_API_KEY}`;
+            const res = await fetch(url);
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error?.message ?? `HTTP ${res.status}`);
+            if (json.status !== "OK") throw new Error(json.error_message ?? json.status);
+            const loc = json.result.geometry.location;
             onSelect(s.mainText, {
-                latitude: json.location.latitude,
-                longitude: json.location.longitude,
+                latitude: loc.lat,
+                longitude: loc.lng,
             });
         } catch (e: any) {
             setError(e.message);

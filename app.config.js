@@ -1,6 +1,6 @@
 export default {
   "expo": {
-    "name": "AeroPath",
+    "name": "AiroPath",
     "slug": "sam-front",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -29,6 +29,12 @@ export default {
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AiroPath needs your location to set your start point and centre the map."
+        }
+      ],
       [
         "expo-splash-screen",
         {

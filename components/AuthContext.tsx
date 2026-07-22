@@ -1,5 +1,6 @@
 import { supabase, type Profile, type UserType } from "@/lib/supabase";
 import { type Session } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
@@ -51,8 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             setSession(session);
-            if (session) fetchProfile(session.user.id);
-            else setProfile(null);
+            if (session) {
+                // Keep loading=true while profile is fetching to prevent
+                // AuthGate from briefly flashing /login or /onboarding
+                setLoading(true);
+                fetchProfile(session.user.id).finally(() => setLoading(false));
+            } else {
+                setProfile(null);
+                setLoading(false);
+            }
         });
 
         return () => subscription.unsubscribe();
@@ -74,33 +82,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      * back into the app after Google auth, letting openAuthSessionAsync intercept it.
      */
     const signInWithGoogle = async () => {
-        setGoogleLoading(true);
-        try {
-            // samfront:// — matches the scheme set in app.json
-            const redirectUrl = "samfront://";
+        const redirectUrl = Linking.createURL("/");
 
-            const { data, error } = await supabase.auth.signInWithOAuth({
-                provider: "google",
-                options: { redirectTo: redirectUrl, skipBrowserRedirect: true },
-            });
-            if (error || !data.url) return;
+        const { data, error } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+                redirectTo: redirectUrl,
+                skipBrowserRedirect: true,
+            },
+        });
 
-            // Open Google consent page; browser closes automatically when
-            // Supabase redirects back to samfront://
-            const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
+        if (error) throw error;
 
-            if (result.type === "success") {
-                // Supabase puts tokens in the URL fragment: samfront://#access_token=...
-                const hash = result.url.split("#")[1] ?? "";
-                const params = new URLSearchParams(hash);
-                const access_token = params.get("access_token");
-                const refresh_token = params.get("refresh_token");
-                if (access_token && refresh_token) {
-                    await supabase.auth.setSession({ access_token, refresh_token });
-                }
+        const result = await WebBrowser.openAuthSessionAsync(
+            data.url,
+            redirectUrl
+        );
+
+        if (result.type === "success") {
+            const hash = result.url.split("#")[1] ?? "";
+            const params = new URLSearchParams(hash);
+
+            const access_token = params.get("access_token");
+            const refresh_token = params.get("refresh_token");
+
+            if (access_token && refresh_token) {
+                await supabase.auth.setSession({
+                    access_token,
+                    refresh_token,
+                });
             }
-        } finally {
-            setGoogleLoading(false);
         }
     };
 
