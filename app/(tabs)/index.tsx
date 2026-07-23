@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Dimensions, FlatList,
   StatusBar, StyleSheet,
@@ -78,7 +78,7 @@ function Screen() {
             const fresh: LatLon = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
             // only move if meaningfully different from what's showing (>~50 m)
             const delta = Math.abs(fresh.latitude - (last?.coords.latitude ?? 0))
-                        + Math.abs(fresh.longitude - (last?.coords.longitude ?? 0));
+              + Math.abs(fresh.longitude - (last?.coords.longitude ?? 0));
             if (!last || delta > 0.0005) applyCoords(fresh);
             AsyncStorage.setItem(LOCATION_CACHE_KEY, JSON.stringify(fresh));
           }).catch(() => { /* ignore — stage 1 already showed something */ });
@@ -230,13 +230,6 @@ function Screen() {
           AIRO<Text style={{ color: t.accent }}>PATH</Text>
         </Text>
         <View style={s.headerRight}>
-          <TouchableOpacity
-            onPress={() => router.push("/heartbeat")}
-            style={[s.profileBtn, { backgroundColor: t.surface, borderColor: t.border }]}
-            activeOpacity={0.7}
-          >
-            <Feather name="activity" size={16} color={t.text} />
-          </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.push("/profile")}
             style={[s.profileBtn, { backgroundColor: t.surface, borderColor: t.border }]}

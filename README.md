@@ -2,8 +2,17 @@
   <img src="./assets/Airopath.png" alt="AiroPath — Air-quality-aware routing" width="100%" />
 </p>
 
-**Air-quality-aware routing for cyclists and pedestrians.**  
-AiroPath calculates multiple routes between two points and ranks them by real-time AQI (Air Quality Index) — so you can choose the cleanest path, not just the fastest one.
+<h3 align="center">Air-quality-aware routing for cyclists and pedestrians.</h3>
+
+<p align="center">
+  AiroPath calculates multiple routes between two points and ranks them by real-time AQI (Air Quality Index) — so you can choose the cleanest path, not just the fastest one.
+</p>
+
+<p align="center">
+  <a href="https://github.com/theashgen/Airopath/releases/tag/v0.0.1">
+    <img src="https://img.shields.io/badge/Download_APK-v0.0.1-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+  </a>
+</p>
 
 
 ## Features

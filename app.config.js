@@ -1,7 +1,8 @@
 export default {
   "expo": {
     "name": "AiroPath",
-    "slug": "sam-front",
+    "slug": "airopath",
+    "owner": "theashgens-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -18,6 +19,11 @@ export default {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "config": {
+        "googleMaps": {
+          "apiKey": process.env.GOOGLE_MAPS_API_KEY
+        }
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -66,7 +72,7 @@ export default {
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "269156e6-fc92-430a-a4bc-e95f2685543d"
+        "projectId": "74c83049-3727-4169-9bdf-9a3acf60bd06"
       },
       apiUrl: process.env.API_URL,
       googleMapsKey: process.env.GOOGLE_MAPS_API_KEY,

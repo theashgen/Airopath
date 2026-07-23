@@ -1,3 +1,4 @@
+import "react-native-gesture-handler";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -10,6 +11,11 @@ LogBox.ignoreLogs([
 
 import { AuthProvider, useAuth } from "@/components/AuthContext";
 import { ThemeProvider } from "@/components/ThemeContext";
+
+import * as SplashScreen from "expo-splash-screen";
+
+// Keep the splash screen visible while we fetch resources
+SplashScreen.preventAutoHideAsync();
 
 // ── Auth gate: redirects based on session + profile ──────────────────────────
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -33,14 +39,16 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       // Fully set up → go to app
       if (inAuthGroup || inOnboarding) router.replace("/(tabs)");
     }
+
+    // Hide the splash screen once the routing logic is executed
+    setTimeout(() => {
+      SplashScreen.hideAsync();
+    }, 100);
   }, [session, profile, loading]);
 
   if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color="#AAFF00" size="large" />
-      </View>
-    );
+    // Return null while loading so the native splash screen stays visible smoothly
+    return null;
   }
 
   return <>{children}</>;
