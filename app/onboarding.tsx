@@ -1,10 +1,10 @@
 import { useAuth } from "@/components/AuthContext";
 import { type UserType } from "@/lib/supabase";
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
     ActivityIndicator,
-    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity, View
@@ -21,30 +21,31 @@ const USER_TYPES: {
             key: "cyclist",
             icon: "wind",
             title: "Cyclist",
-            desc: "I ride regularly and need clean air for performance & health.",
+            desc: "I ride regularly and need clean air for health.",
         },
         {
             key: "walker",
             icon: "activity",
             title: "Walker",
-            desc: "I walk or jog and want to avoid polluted streets.",
+            desc: "I walk or jog and want to avoid pollution.",
         },
         {
             key: "aqi_avoider",
             icon: "shield",
-            title: "Health-conscious",
-            desc: "I have respiratory concerns and minimise AQI exposure.",
+            title: "Health Conscious",
+            desc: "I have respiratory concerns and minimise AQI.",
         },
         {
             key: "casual",
             icon: "map",
-            title: "Just exploring",
-            desc: "I'm curious about air quality on my usual routes.",
+            title: "Exploring",
+            desc: "Curious about air quality on my usual routes.",
         },
     ];
 
 export default function OnboardingScreen() {
     const { saveProfile } = useAuth();
+    const router = useRouter();
     const [selected, setSelected] = useState<UserType | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -52,25 +53,30 @@ export default function OnboardingScreen() {
     const handleContinue = async () => {
         if (!selected) { setError("Please choose a profile type."); return; }
         setLoading(true); setError(null);
+        
         const err = await saveProfile(selected);
         setLoading(false);
-        if (err) setError(err);
-
+        
+        if (err) {
+            setError(err);
+        } else {
+            // Fix: Explicitly redirect on success to ensure the user gets into the app
+            router.replace("/(tabs)");
+        }
     };
 
     return (
         <SafeAreaView style={s.safe}>
-            <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-                {/* Header Section (White Area) */}
+            <View style={s.container}>
                 <View style={s.header}>
-                    <Text style={s.logo}>Find Your Perfect Route Match</Text>
+                    <Text style={s.logo}>Find Your Perfect Route</Text>
                     <Text style={s.sub}>
-                        Tell us how you travel so we can personalize the air quality recommendations specifically for your journey.
+                        Tell us how you travel so we can personalize your air quality recommendations.
                     </Text>
                 </View>
 
-                {/* Bottom Card Section (Pure Black Area) */}
-                <View style={s.bottomSheet}>
+                {/* 2x2 Grid Layout replaces the old ScrollView */}
+                <View style={s.grid}>
                     {USER_TYPES.map((t) => {
                         const active = selected === t.key;
                         return (
@@ -78,63 +84,66 @@ export default function OnboardingScreen() {
                                 key={t.key}
                                 style={[s.card, active && s.cardActive]}
                                 onPress={() => setSelected(t.key)}
-                                activeOpacity={0.8}
+                                activeOpacity={0.7}
                             >
                                 <View style={[s.iconWrap, active && s.iconWrapActive]}>
-                                    <Feather name={t.icon} size={22} color={active ? "#000" : "#fff"} />
+                                    <Feather name={t.icon} size={26} color={active ? "#000" : "#fff"} />
                                 </View>
-                                <View style={s.cardText}>
-                                    <Text style={[s.cardTitle, active && s.cardTitleActive]}>{t.title}</Text>
-                                    <Text style={s.cardDesc}>{t.desc}</Text>
-                                </View>
-                                <View style={[s.radio, active && s.radioActive]}>
-                                    {active && <View style={s.radioDot} />}
-                                </View>
+                                <Text style={[s.cardTitle, active && s.cardTitleActive]}>{t.title}</Text>
+                                <Text style={[s.cardDesc, active && s.cardDescActive]}>{t.desc}</Text>
                             </TouchableOpacity>
                         );
                     })}
                 </View>
 
-                {error && <Text style={s.error}>{error}</Text>}
-
-                <TouchableOpacity
-                    style={[s.btn, (!selected || loading) && s.btnDisabled]}
-                    onPress={handleContinue}
-                    disabled={!selected || loading}
-                    activeOpacity={0.85}
-                >
-                    {loading
-                        ? <ActivityIndicator color="#fff" />
-                        : <Text style={s.btnTxt}>Let's Get Started</Text>
-                    }
-                </TouchableOpacity>
-            </ScrollView>
-        </SafeAreaView >
+                {/* Sticky Footer */}
+                <View style={s.footer}>
+                    {error && <Text style={s.error}>{error}</Text>}
+                    <TouchableOpacity
+                        style={[s.btn, (!selected || loading) && s.btnDisabled]}
+                        onPress={handleContinue}
+                        disabled={!selected || loading}
+                        activeOpacity={0.85}
+                    >
+                        {loading
+                            ? <ActivityIndicator color="#000" />
+                            : <Text style={s.btnTxt}>Let's Get Started</Text>
+                        }
+                    </TouchableOpacity>
+                </View>
+            </View>
+        </SafeAreaView>
     );
 }
 
 const s = StyleSheet.create({
-    safe: { flex: 1, backgroundColor: "#fff" },
-    scroll: { flexGrow: 1, paddingBottom: 0 },
-    header: { paddingHorizontal: 28, paddingTop: 48, paddingBottom: 40, alignItems: "flex-start" },
-    logo: { fontSize: 38, fontWeight: "900", color: "#000", textAlign: "left", marginBottom: 14, lineHeight: 44, letterSpacing: -1 },
-    sub: { fontSize: 15, color: "#666", textAlign: "left", lineHeight: 22, fontWeight: "500" },
-    bottomSheet: { flex: 1, backgroundColor: "#000", borderTopLeftRadius: 40, borderTopRightRadius: 40, paddingHorizontal: 24, paddingTop: 36, paddingBottom: 50 },
-    cards: { gap: 14, marginBottom: 40 },
-    card: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: "#111", borderRadius: 20, padding: 20, borderWidth: 1, borderColor: "#222" },
-    cardActive: { borderColor: "#fff", backgroundColor: "#fff" },
-    iconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: "#222", alignItems: "center", justifyContent: "center" },
-    iconWrapActive: { backgroundColor: "#f0f0f0" },
-    icon: { fontSize: 24 },
-    cardText: { flex: 1 },
-    cardTitle: { fontSize: 18, fontWeight: "800", color: "#fff", marginBottom: 4, letterSpacing: -0.2 },
+    safe: { flex: 1, backgroundColor: "#000" }, // Ultra-modern dark background
+    container: { flex: 1, paddingHorizontal: 24, paddingBottom: 20, paddingTop: 20 },
+    header: { marginBottom: 36, marginTop: 10 },
+    logo: { fontSize: 36, fontWeight: "900", color: "#fff", textAlign: "left", marginBottom: 12, lineHeight: 42, letterSpacing: -1 },
+    sub: { fontSize: 16, color: "#888", textAlign: "left", lineHeight: 24, fontWeight: "500" },
+    
+    grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 16 },
+    card: { 
+        width: "47%", 
+        backgroundColor: "#111", 
+        borderRadius: 24, 
+        padding: 20, 
+        borderWidth: 2, 
+        borderColor: "#222",
+        minHeight: 185,
+    },
+    cardActive: { borderColor: "#fff", backgroundColor: "#fff" }, // Stark white active state
+    iconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: "#222", alignItems: "center", justifyContent: "center", marginBottom: 16 },
+    iconWrapActive: { backgroundColor: "#eee" },
+    cardTitle: { fontSize: 16, fontWeight: "800", color: "#fff", marginBottom: 6, letterSpacing: -0.2 },
     cardTitleActive: { color: "#000" },
-    cardDesc: { fontSize: 13, color: "#888", lineHeight: 18, fontWeight: "500" },
-    radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: "#444", alignItems: "center", justifyContent: "center" },
-    radioActive: { borderColor: "#000" },
-    radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#000" },
-    error: { color: "#FF3B30", fontSize: 13, marginBottom: 16, textAlign: "center" },
-    btn: { backgroundColor: "#fff", borderRadius: 16, paddingVertical: 20, alignItems: "center" },
-    btnDisabled: { opacity: 0.5 },
+    cardDesc: { fontSize: 13, color: "#777", lineHeight: 18, fontWeight: "500" },
+    cardDescActive: { color: "#444" },
+    
+    footer: { flex: 1, justifyContent: "flex-end" },
+    error: { color: "#FF3B30", fontSize: 14, marginBottom: 16, textAlign: "center", fontWeight: "600" },
+    btn: { backgroundColor: "#fff", borderRadius: 18, paddingVertical: 20, alignItems: "center" },
+    btnDisabled: { opacity: 0.4, backgroundColor: "#333" },
     btnTxt: { color: "#000", fontWeight: "900", fontSize: 18, letterSpacing: -0.3 },
 });
