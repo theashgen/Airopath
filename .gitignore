@@ -41,3 +41,8 @@ app-example
 # generated native folders
 /ios
 /android
+
+# editor / AI agent local settings (machine-specific, not shared)
+.vscode/
+.claude/
+.idea/

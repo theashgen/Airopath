@@ -6,14 +6,13 @@ import {
     FlatList,
     Keyboard,
     Modal,
-    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "./ThemeContext";
+import { useTheme } from "@/context/ThemeContext";
 
 export type LatLon = { latitude: number; longitude: number };
 
@@ -142,23 +141,26 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
 
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-            <View style={[s.backdrop, { backgroundColor: t.bg }]}>
+            <View className="flex-1 bg-bg dark:bg-bg-dark">
                 {/* ── Header ── */}
-                <View style={[s.header, { paddingTop: insets.top + 8, borderBottomColor: t.border }]}>
-                    <TouchableOpacity onPress={onClose} style={s.backBtn} activeOpacity={0.7}>
-                        <Text style={[s.backTxt, { color: t.textSub }]}>✕</Text>
+                <View
+                    className="flex-row items-center gap-3 px-4 pb-3 border-b border-border dark:border-border-dark"
+                    style={{ paddingTop: insets.top + 8 }}
+                >
+                    <TouchableOpacity onPress={onClose} className="w-8 h-8 items-center justify-center" activeOpacity={0.7}>
+                        <Text className="text-base text-inkSub dark:text-inkSub-dark">✕</Text>
                     </TouchableOpacity>
-                    <Text style={[s.title, { color: t.text }]}>
+                    <Text className="text-base font-bold text-ink dark:text-ink-dark">
                         Set {isStart ? "start" : "end"} location
                     </Text>
                 </View>
 
                 {/* ── Search box ── */}
-                <View style={[s.searchRow, { borderBottomColor: t.border }]}>
-                    <View style={[s.dot, { backgroundColor: isStart ? t.accent : t.textSub }]} />
+                <View className="flex-row items-center gap-2.5 px-4 py-3.5 border-b border-border dark:border-border-dark">
+                    <View className={`w-2 h-2 rounded-full ${isStart ? "bg-ink dark:bg-ink-dark" : "bg-inkSub dark:bg-inkSub-dark"}`} />
                     <TextInput
                         ref={inputRef}
-                        style={[s.input, { color: t.text }]}
+                        className="flex-1 text-[15px] text-ink dark:text-ink-dark"
                         placeholderTextColor={t.textMuted}
                         placeholder={`Search ${isStart ? "start" : "destination"}…`}
                         value={query}
@@ -171,7 +173,7 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
 
                 {/* ── Error ── */}
                 {error && (
-                    <Text style={s.errorTxt}>⚠ {error}</Text>
+                    <Text className="text-danger text-xs px-4 pt-2.5">⚠ {error}</Text>
                 )}
 
                 {/* ── Suggestions ── */}
@@ -181,22 +183,22 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
                         data={suggestions}
                         keyExtractor={(item) => item.id}
                         ItemSeparatorComponent={() => (
-                            <View style={[s.sep, { backgroundColor: t.border }]} />
+                            <View className="h-px ml-[60px] bg-border dark:bg-border-dark" />
                         )}
                         renderItem={({ item }) => (
                             <TouchableOpacity
-                                style={s.row}
+                                className="flex-row items-center gap-3 px-4 py-3.5"
                                 onPress={() => pickPlace(item)}
                                 activeOpacity={0.7}
                             >
-                                <View style={[s.pinIcon, { backgroundColor: t.surface2 }]}>
+                                <View className="w-8 h-8 rounded-lg items-center justify-center bg-surface2 dark:bg-surface2-dark">
                                     <Feather name="map-pin" size={16} color={t.textMuted} />
                                 </View>
-                                <View style={s.textCol}>
-                                    <Text style={[s.main, { color: t.text }]} numberOfLines={1}>
+                                <View className="flex-1">
+                                    <Text className="text-sm font-semibold mb-0.5 text-ink dark:text-ink-dark" numberOfLines={1}>
                                         {item.mainText}
                                     </Text>
-                                    <Text style={[s.secondary, { color: t.textSub }]} numberOfLines={1}>
+                                    <Text className="text-xs text-inkSub dark:text-inkSub-dark" numberOfLines={1}>
                                         {item.secondaryText}
                                     </Text>
                                 </View>
@@ -208,22 +210,22 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
                 {/* ── Current location shortcut (start pin only) ── */}
                 {isStart && query.length === 0 && (
                     <TouchableOpacity
-                        style={[s.currentLocBtn, { borderBottomColor: t.border }]}
+                        className="flex-row items-center gap-3 px-4 py-3.5 border-b border-border dark:border-border-dark"
                         onPress={useCurrentLocation}
                         activeOpacity={0.7}
                         disabled={locating}
                     >
-                        <View style={[s.pinIcon, { backgroundColor: t.surface2 }]}>
+                        <View className="w-8 h-8 rounded-lg items-center justify-center bg-surface2 dark:bg-surface2-dark">
                             {locating
                                 ? <ActivityIndicator size="small" color={t.accent} />
                                 : <Feather name="navigation" size={16} color={t.accent} />
                             }
                         </View>
-                        <View style={s.textCol}>
-                            <Text style={[s.main, { color: t.accent }]}>
+                        <View className="flex-1">
+                            <Text className="text-sm font-semibold text-ink dark:text-ink-dark">
                                 {locating ? "Getting location…" : "Use current location"}
                             </Text>
-                            <Text style={[s.secondary, { color: t.textMuted }]}>
+                            <Text className="text-xs text-inkMuted dark:text-inkMuted-dark">
                                 Auto-detect where you are
                             </Text>
                         </View>
@@ -233,49 +235,28 @@ export default function LocationSearch({ visible, target, onSelect, onTapMap, on
 
                 {/* ── Empty state ── */}
                 {!loading && !error && suggestions.length === 0 && query.length === 0 && (
-                    <View style={s.emptyWrap}>
-                        <Text style={[s.emptyHint, { color: t.textMuted }]}>
+                    <View className="flex-1 items-center pt-8 gap-2">
+                        <Text className="text-[13px] text-inkMuted dark:text-inkMuted-dark">
                             Type a place name or address above
                         </Text>
                     </View>
                 )}
 
                 {/* ── Tap-map fallback ── */}
-                <View style={[s.footer, { paddingBottom: insets.bottom + 12, borderTopColor: t.border }]}>
+                <View
+                    className="border-t pt-3 px-4 border-border dark:border-border-dark"
+                    style={{ paddingBottom: insets.bottom + 12 }}
+                >
                     <TouchableOpacity
-                        style={[s.mapBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+                        className="flex-row items-center gap-2.5 py-3 px-4 rounded-[10px] border bg-surface dark:bg-surface-dark border-border dark:border-border-dark"
                         onPress={onTapMap}
                         activeOpacity={0.7}
                     >
                         <Feather name="map" size={18} color={t.textSub} />
-                        <Text style={[s.mapBtnTxt, { color: t.textSub }]}>Tap on map instead</Text>
+                        <Text className="text-sm text-inkSub dark:text-inkSub-dark">Tap on map instead</Text>
                     </TouchableOpacity>
                 </View>
             </View>
         </Modal>
     );
 }
-
-const s = StyleSheet.create({
-    backdrop: { flex: 1 },
-    header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
-    backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-    backTxt: { fontSize: 16 },
-    title: { fontSize: 16, fontWeight: "700" },
-    searchRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
-    dot: { width: 8, height: 8, borderRadius: 4 },
-    input: { flex: 1, fontSize: 15 },
-    errorTxt: { color: "#FF3B30", fontSize: 12, paddingHorizontal: 16, paddingTop: 10 },
-    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-    pinIcon: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-    textCol: { flex: 1 },
-    main: { fontSize: 14, fontWeight: "600", marginBottom: 2 },
-    secondary: { fontSize: 12 },
-    sep: { height: 1, marginLeft: 60 },
-    currentLocBtn: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
-    emptyWrap: { flex: 1, alignItems: "center", paddingTop: 32, gap: 8 },
-    emptyHint: { fontSize: 13 },
-    footer: { borderTopWidth: 1, paddingTop: 12, paddingHorizontal: 16 },
-    mapBtn: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1 },
-    mapBtnTxt: { fontSize: 14 },
-});

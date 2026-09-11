@@ -1,10 +1,9 @@
-import { useAuth } from "@/components/AuthContext";
-import { useTheme } from "@/components/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
     ScrollView,
-    StyleSheet,
     Switch,
     Text,
     TouchableOpacity,
@@ -43,50 +42,54 @@ export default function ProfileScreen() {
         USER_TYPE_ICONS[userTypeKey] ?? "user";
 
     return (
-        <SafeAreaView style={[s.safe, { backgroundColor: t.bg }]}>
+        <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
             {/* ── Header ── */}
-            <View style={[s.header, { borderBottomColor: t.border }]}>
+            <View className="flex-row items-center justify-between px-5 py-3.5 border-b border-border dark:border-border-dark">
                 <TouchableOpacity
                     onPress={() => router.back()}
-                    style={[s.backBtn, { borderColor: t.border, backgroundColor: t.surface }]}
+                    className="w-11 h-11 rounded-xl border items-center justify-center border-border dark:border-border-dark bg-surface dark:bg-surface-dark"
                 >
                     <Feather name="arrow-left" size={18} color={t.text} />
                 </TouchableOpacity>
-                <Text style={[s.title, { color: t.text }]}>Profile</Text>
-                <View style={{ width: 44 }} />
+                <Text className="text-lg font-extrabold tracking-[-0.3px] text-ink dark:text-ink-dark">Profile</Text>
+                <View className="w-11" />
             </View>
 
-            <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerClassName="px-5 pt-7 pb-10" showsVerticalScrollIndicator={false}>
                 {/* ── Avatar + Name ── */}
-                <View style={s.avatarSection}>
-                    <View style={[s.avatar, { backgroundColor: t.text }]}>
-                        <Text style={[s.avatarLetter, { color: t.bg }]}>
+                <View className="items-center mb-8">
+                    <View className="w-20 h-20 rounded-full items-center justify-center mb-3.5 bg-ink dark:bg-ink-dark">
+                        <Text className="text-4xl font-black text-bg dark:text-bg-dark">
                             {displayName.charAt(0).toUpperCase()}
                         </Text>
                     </View>
-                    <Text style={[s.name, { color: t.text }]}>{displayName}</Text>
-                    <Text style={[s.email, { color: t.textSub }]}>{email}</Text>
+                    <Text className="text-2xl font-black tracking-[-0.5px] mb-1 text-ink dark:text-ink-dark">{displayName}</Text>
+                    <Text className="text-sm font-medium text-inkSub dark:text-inkSub-dark">{email}</Text>
                 </View>
 
                 {/* ── Activity Type Card ── */}
-                <View style={[s.section, { backgroundColor: t.surface, borderColor: t.border }]}>
-                    <Text style={[s.sectionLabel, { color: t.textMuted }]}>ACTIVITY TYPE</Text>
-                    <View style={s.row}>
-                        <View style={[s.iconBox, { backgroundColor: t.bg, borderColor: t.border }]}>
+                <View className="rounded-[20px] border px-4 py-4 mb-3.5 bg-surface dark:bg-surface-dark border-border dark:border-border-dark">
+                    <Text className="text-[11px] font-extrabold tracking-[1.2px] mb-3.5 text-inkMuted dark:text-inkMuted-dark">
+                        ACTIVITY TYPE
+                    </Text>
+                    <View className="flex-row items-center gap-3">
+                        <View className="w-[38px] h-[38px] rounded-[10px] border items-center justify-center bg-bg dark:bg-bg-dark border-border dark:border-border-dark">
                             <Feather name={userTypeIcon} size={18} color={t.text} />
                         </View>
-                        <Text style={[s.sectionValue, { color: t.text }]}>{userTypeLabel}</Text>
+                        <Text className="text-base font-bold flex-1 text-ink dark:text-ink-dark">{userTypeLabel}</Text>
                     </View>
                 </View>
 
                 {/* ── Appearance Card ── */}
-                <View style={[s.section, { backgroundColor: t.surface, borderColor: t.border }]}>
-                    <Text style={[s.sectionLabel, { color: t.textMuted }]}>APPEARANCE</Text>
-                    <View style={s.row}>
-                        <View style={[s.iconBox, { backgroundColor: t.bg, borderColor: t.border }]}>
+                <View className="rounded-[20px] border px-4 py-4 mb-3.5 bg-surface dark:bg-surface-dark border-border dark:border-border-dark">
+                    <Text className="text-[11px] font-extrabold tracking-[1.2px] mb-3.5 text-inkMuted dark:text-inkMuted-dark">
+                        APPEARANCE
+                    </Text>
+                    <View className="flex-row items-center gap-3">
+                        <View className="w-[38px] h-[38px] rounded-[10px] border items-center justify-center bg-bg dark:bg-bg-dark border-border dark:border-border-dark">
                             <Feather name={isDark ? "moon" : "sun"} size={18} color={t.text} />
                         </View>
-                        <Text style={[s.sectionValue, { color: t.text }]}>
+                        <Text className="text-base font-bold flex-1 text-ink dark:text-ink-dark">
                             {isDark ? "Dark Mode" : "Light Mode"}
                         </Text>
                         <Switch
@@ -99,69 +102,35 @@ export default function ProfileScreen() {
                 </View>
 
                 {/* ── Account Card ── */}
-                <View style={[s.section, { backgroundColor: t.surface, borderColor: t.border }]}>
-                    <Text style={[s.sectionLabel, { color: t.textMuted }]}>ACCOUNT</Text>
-                    <View style={[s.row, { borderBottomWidth: 1, borderBottomColor: t.border, paddingBottom: 16 }]}>
-                        <View style={[s.iconBox, { backgroundColor: t.bg, borderColor: t.border }]}>
+                <View className="rounded-[20px] border px-4 py-4 mb-3.5 bg-surface dark:bg-surface-dark border-border dark:border-border-dark">
+                    <Text className="text-[11px] font-extrabold tracking-[1.2px] mb-3.5 text-inkMuted dark:text-inkMuted-dark">
+                        ACCOUNT
+                    </Text>
+                    <View className="flex-row items-center gap-3 border-b pb-4 border-border dark:border-border-dark">
+                        <View className="w-[38px] h-[38px] rounded-[10px] border items-center justify-center bg-bg dark:bg-bg-dark border-border dark:border-border-dark">
                             <Feather name="mail" size={18} color={t.text} />
                         </View>
-                        <Text style={[s.sectionValue, { color: t.text, flex: 1 }]} numberOfLines={1}>{email}</Text>
+                        <Text className="text-base font-bold flex-1 text-ink dark:text-ink-dark" numberOfLines={1}>{email}</Text>
                     </View>
-                    <View style={[s.row, { paddingTop: 4 }]}>
-                        <View style={[s.iconBox, { backgroundColor: t.bg, borderColor: t.border }]}>
+                    <View className="flex-row items-center gap-3 pt-1">
+                        <View className="w-[38px] h-[38px] rounded-[10px] border items-center justify-center bg-bg dark:bg-bg-dark border-border dark:border-border-dark">
                             <Feather name="key" size={18} color={t.text} />
                         </View>
-                        <Text style={[s.sectionValue, { color: t.text }]}>Password</Text>
+                        <Text className="text-base font-bold flex-1 text-ink dark:text-ink-dark">Password</Text>
                         <Feather name="chevron-right" size={16} color={t.textMuted} />
                     </View>
                 </View>
 
                 {/* ── Sign Out ── */}
                 <TouchableOpacity
-                    style={[s.signOutBtn, { borderColor: "#FF3B30" }]}
+                    className="flex-row items-center justify-center gap-2.5 rounded-2xl border-[1.5px] py-[18px] mt-2 border-danger"
                     onPress={signOut}
                     activeOpacity={0.8}
                 >
                     <Feather name="log-out" size={16} color="#FF3B30" />
-                    <Text style={s.signOutTxt}>Sign Out</Text>
+                    <Text className="text-danger font-extrabold text-base">Sign Out</Text>
                 </TouchableOpacity>
             </ScrollView>
         </SafeAreaView>
     );
 }
-
-const s = StyleSheet.create({
-    safe: { flex: 1 },
-    header: {
-        flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-        paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1,
-    },
-    backBtn: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-    title: { fontSize: 18, fontWeight: "800", letterSpacing: -0.3 },
-    scroll: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
-
-    // Avatar
-    avatarSection: { alignItems: "center", marginBottom: 32 },
-    avatar: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", marginBottom: 14 },
-    avatarLetter: { fontSize: 36, fontWeight: "900" },
-    name: { fontSize: 24, fontWeight: "900", letterSpacing: -0.5, marginBottom: 4 },
-    email: { fontSize: 14, fontWeight: "500" },
-
-    // Sections
-    section: {
-        borderRadius: 20, borderWidth: 1, paddingHorizontal: 16,
-        paddingVertical: 16, marginBottom: 14,
-    },
-    sectionLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginBottom: 14 },
-    row: { flexDirection: "row", alignItems: "center", gap: 12 },
-    iconBox: { width: 38, height: 38, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-    sectionValue: { fontSize: 16, fontWeight: "700", flex: 1 },
-
-    // Sign out
-    signOutBtn: {
-        flexDirection: "row", alignItems: "center", justifyContent: "center",
-        gap: 10, borderRadius: 16, borderWidth: 1.5,
-        paddingVertical: 18, marginTop: 8,
-    },
-    signOutTxt: { color: "#FF3B30", fontWeight: "800", fontSize: 16 },
-});

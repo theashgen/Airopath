@@ -1,3 +1,4 @@
+import "@/global.css";
 import "react-native-gesture-handler";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -9,8 +10,8 @@ LogBox.ignoreLogs([
   "Unable to activate keep awake", // Benign warning in expo-router dev client
 ]);
 
-import { AuthProvider, useAuth } from "@/components/AuthContext";
-import { ThemeProvider } from "@/components/ThemeContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 
 import * as SplashScreen from "expo-splash-screen";
 
@@ -26,8 +27,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading) return;
 
-    const inAuthGroup = segments[0] === "login" || segments[0] === "register";
-    const inOnboarding = segments[0] === "onboarding";
+    const inAuthGroup = segments[0] === "(auth)" && (segments[1] === "login" || segments[1] === "register");
+    const inOnboarding = segments[0] === "(auth)" && segments[1] === "onboarding";
 
     if (!session) {
       // Not logged in → go to login
@@ -61,11 +62,8 @@ export default function RootLayout() {
       <AuthProvider>
         <AuthGate>
           <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
-            <Stack.Screen name="register" options={{ headerShown: false, animation: "slide_from_right" }} />
-            <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "slide_from_right" }} />
-            <Stack.Screen name="modal" options={{ presentation: "modal", title: "Modal" }} />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(auth)" />
           </Stack>
           <StatusBar style="light" />
         </AuthGate>

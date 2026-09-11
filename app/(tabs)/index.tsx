@@ -7,13 +7,13 @@ import {
 import MapView, { Circle, MapPressEvent, Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import BottomSheet, { SNAP } from "@/components/BottomSheet";
-import EmptyState from "@/components/EmptyState";
-import LoadingOverlay from "@/components/LoadingOverlay";
-import LocationSearch, { LatLon } from "@/components/LocationSearch";
-import PinBar from "@/components/PinBar";
-import RouteCard from "@/components/RouteCard";
-import { useTheme } from "@/components/ThemeContext";
+import BottomSheet, { SNAP } from "@/components/map/BottomSheet";
+import EmptyState from "@/components/common/EmptyState";
+import LoadingOverlay from "@/components/common/LoadingOverlay";
+import LocationSearch, { LatLon } from "@/components/map/LocationSearch";
+import PinBar from "@/components/map/PinBar";
+import RouteCard from "@/components/map/RouteCard";
+import { useTheme } from "@/context/ThemeContext";
 import { analyzeRoutes, TravelMode } from "@/lib/routeService";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -22,6 +22,7 @@ import * as Location from 'expo-location';
 import { router } from "expo-router";
 
 const LOCATION_CACHE_KEY = "@airopath_last_location";
+const SCREEN_WIDTH = Dimensions.get("window").width;
 
 type Mode = "start" | "end" | null;
 
@@ -212,7 +213,7 @@ function Screen() {
   const canAnalyze = canGo && routes.length === 0;
 
   return (
-    <View style={[s.root, { backgroundColor: t.bg, paddingTop: insets.top }]}>
+    <View className="flex-1 bg-bg dark:bg-bg-dark" style={{ paddingTop: insets.top }}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={t.bg} />
 
       {/* ── Location search modal ── */}
@@ -225,14 +226,14 @@ function Screen() {
       />
 
       {/* ── Header ── */}
-      <View style={[s.header, { borderBottomColor: t.border }]}>
-        <Text style={[s.logo, { color: t.text }]}>
-          AIRO<Text style={{ color: t.accent }}>PATH</Text>
+      <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-border dark:border-border-dark">
+        <Text className="text-2xl font-black tracking-[1.5px] text-ink dark:text-ink-dark">
+          AIRO<Text className="text-ink dark:text-ink-dark">PATH</Text>
         </Text>
-        <View style={s.headerRight}>
+        <View className="flex-row items-center gap-2">
           <TouchableOpacity
             onPress={() => router.push("/profile")}
-            style={[s.profileBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            className="w-9 h-9 rounded-[10px] border items-center justify-center bg-surface dark:bg-surface-dark border-border dark:border-border-dark"
             activeOpacity={0.7}
           >
             <Feather name="user" size={16} color={t.text} />
@@ -251,28 +252,28 @@ function Screen() {
 
       {/* ── Hint ── */}
       {mode && (
-        <View style={[s.hint, { backgroundColor: t.hintBg, borderColor: t.hintBorder }]}>
-          <Text style={[s.hintText, { color: t.hintText }]}>
+        <View className="mx-4 mb-1.5 py-2.5 px-3.5 rounded-[10px] border bg-surface2 dark:bg-surface2-dark border-border dark:border-border-dark">
+          <Text className="text-[13px] font-semibold text-ink dark:text-ink-dark">
             Tap map to place {mode === "start" ? "start" : "end"} pin
           </Text>
         </View>
       )}
 
       {/* ── Actions ── */}
-      <View style={s.actions}>
+      <View className="flex-row px-4 gap-2 mb-2">
         {/* Travel mode toggle - only when both pins set */}
         {startPin && endPin && (
-          <View style={[s.modeToggle, { backgroundColor: t.surface, borderColor: t.border }]}>
+          <View className="flex-row rounded-xl border overflow-hidden bg-surface dark:bg-surface-dark border-border dark:border-border-dark">
             <TouchableOpacity
               onPress={() => { setTravelMode('cycling'); setRoutes([]); }}
-              style={[s.modeBtn, travelMode === 'cycling' && { backgroundColor: t.text }]}
+              className={`px-3.5 py-2.5 items-center justify-center ${travelMode === 'cycling' ? "bg-ink dark:bg-ink-dark" : ""}`}
               activeOpacity={0.8}
             >
               <Ionicons name="bicycle" size={16} color={travelMode === 'cycling' ? t.bg : t.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => { setTravelMode('walking'); setRoutes([]); }}
-              style={[s.modeBtn, travelMode === 'walking' && { backgroundColor: t.text }]}
+              className={`px-3.5 py-2.5 items-center justify-center ${travelMode === 'walking' ? "bg-ink dark:bg-ink-dark" : ""}`}
               activeOpacity={0.8}
             >
               <Feather name="user" size={16} color={travelMode === 'walking' ? t.bg : t.textMuted} />
@@ -281,38 +282,36 @@ function Screen() {
         )}
         {startPin && endPin && (
           <TouchableOpacity
-            style={[s.analyzeBtn,
-            {
-              backgroundColor: canAnalyze ? t.accent : t.surface,
-              borderWidth: canAnalyze ? 0 : 1, borderColor: t.border,
-              opacity: canAnalyze ? 1 : 0.5
-            }]}
+            className={`flex-1 rounded-xl py-[15px] items-center ${canAnalyze
+                ? "bg-ink dark:bg-ink-dark"
+                : "bg-surface dark:bg-surface-dark border border-border dark:border-border-dark opacity-50"
+              }`}
             onPress={analyze}
             disabled={!canAnalyze}
             activeOpacity={0.8}
           >
-            <Text style={[s.analyzeTxt, { color: canAnalyze ? t.bg : t.textMuted }]}>
+            <Text className={`font-black text-sm tracking-[0.5px] ${canAnalyze ? "text-bg dark:text-bg-dark" : "text-inkMuted dark:text-inkMuted-dark"}`}>
               {loading ? "Analyzing…" : "Analyze Routes"}
             </Text>
           </TouchableOpacity>
         )}
         {(startPin || routes.length > 0) && (
           <TouchableOpacity
-            style={[s.resetBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            className="w-[50px] rounded-xl border items-center justify-center bg-surface dark:bg-surface-dark border-border dark:border-border-dark"
             onPress={reset} activeOpacity={0.7}
           >
-            <Text style={[s.resetTxt, { color: t.textSub }]}>✕</Text>
+            <Text className="text-base font-bold text-inkSub dark:text-inkSub-dark">✕</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {error && <Text style={s.err}>Error: {error}</Text>}
+      {error && <Text className="text-danger text-xs px-4 mb-1.5 font-semibold">Error: {error}</Text>}
 
       {/* ── Map ── */}
-      <View style={s.map}>
+      <View className="flex-1">
         <MapView
           ref={mapRef}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           provider={PROVIDER_GOOGLE}
           customMapStyle={t.mapStyle}
           onPress={onMapPress}
@@ -336,15 +335,15 @@ function Screen() {
           ))}
           {startPin && (
             <Marker coordinate={startPin} anchor={{ x: 0.5, y: 0.5 }}>
-              <View style={[s.pin, { backgroundColor: t.bg, borderColor: t.text, borderWidth: 2 }]}>
-                <Text style={[s.pinTxt, { color: t.text }]}>A</Text>
+              <View className="w-7 h-7 rounded-full items-center justify-center border-2 bg-bg dark:bg-bg-dark border-ink dark:border-ink-dark">
+                <Text className="font-black text-[13px] text-ink dark:text-ink-dark">A</Text>
               </View>
             </Marker>
           )}
           {endPin && (
             <Marker coordinate={endPin} anchor={{ x: 0.5, y: 0.5 }}>
-              <View style={[s.pin, { backgroundColor: t.text, borderWidth: 2, borderColor: t.bg }]}>
-                <Text style={[s.pinTxt, { color: t.bg }]}>B</Text>
+              <View className="w-7 h-7 rounded-full items-center justify-center border-2 bg-ink dark:bg-ink-dark border-bg dark:border-bg-dark">
+                <Text className="font-black text-[13px] text-bg dark:text-bg-dark">B</Text>
               </View>
             </Marker>
           )}
@@ -355,14 +354,14 @@ function Screen() {
       <BottomSheet sheetRef={sheetRef} initialSnap={SNAP.PEEK}>
         {loading && <LoadingOverlay message={loadingMsg} />}
         {!loading && routes.length === 0 && (
-          <View style={s.sheet}>
+          <View className="px-5 pt-1">
             <EmptyState startPin={startPin} endPin={endPin} />
           </View>
         )}
         {!loading && sortedRoutes.length > 0 && (
           <>
             {/* ── Arrow nav + counter ── */}
-            <View style={s.navRow}>
+            <View className="flex-row items-center justify-between mb-1">
               <TouchableOpacity
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -371,11 +370,11 @@ function Screen() {
                   setCardIndex(next);
                 }}
                 disabled={cardIndex === 0}
-                style={[s.navArrow, { opacity: cardIndex === 0 ? 0.25 : 1 }]}
+                className={`w-10 h-10 items-center justify-center ${cardIndex === 0 ? "opacity-25" : "opacity-100"}`}
               >
-                <Text style={[s.navArrowTxt, { color: t.sheetText }]}>‹</Text>
+                <Text className="text-[32px] leading-9 text-sheetText dark:text-sheetText-dark">‹</Text>
               </TouchableOpacity>
-              <Text style={[s.navLabel, { color: t.sheetTextSub }]}>
+              <Text className="text-sm font-extrabold text-sheetTextSub dark:text-sheetTextSub-dark">
                 {cardIndex + 1} / {sortedRoutes.length}
               </Text>
               <TouchableOpacity
@@ -386,9 +385,9 @@ function Screen() {
                   setCardIndex(next);
                 }}
                 disabled={cardIndex === sortedRoutes.length - 1}
-                style={[s.navArrow, { opacity: cardIndex === sortedRoutes.length - 1 ? 0.25 : 1 }]}
+                className={`w-10 h-10 items-center justify-center ${cardIndex === sortedRoutes.length - 1 ? "opacity-25" : "opacity-100"}`}
               >
-                <Text style={[s.navArrowTxt, { color: t.sheetText }]}>›</Text>
+                <Text className="text-[32px] leading-9 text-sheetText dark:text-sheetText-dark">›</Text>
               </TouchableOpacity>
             </View>
 
@@ -396,7 +395,7 @@ function Screen() {
               ref={flatListRef}
               data={sortedRoutes}
               horizontal
-              snapToInterval={Dimensions.get("window").width}
+              snapToInterval={SCREEN_WIDTH}
               snapToAlignment="start"
               decelerationRate="fast"
               showsHorizontalScrollIndicator={false}
@@ -405,15 +404,14 @@ function Screen() {
               viewabilityConfig={viewabilityConfig}
               style={{ flexGrow: 0 }}
               renderItem={({ item, index }) => (
-                <View style={s.cardPage}>
+                <View className="px-5 pb-4" style={{ width: SCREEN_WIDTH }}>
                   <RouteCard route={item} index={index} />
                 </View>
               )}
             />
 
             {/* ── Static Footer (Start Button) ── */}
-            <View style={[s.footer, { paddingBottom: 12 }]}>
-            </View>
+            <View className="px-5 pt-1 pb-3" />
           </>
         )}
       </BottomSheet>
@@ -428,32 +426,3 @@ export default function Index() {
     </SafeAreaProvider>
   );
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
-  logo: { fontSize: 24, fontWeight: "900", letterSpacing: 1.5 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  toggleBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  profileBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  hint: { marginHorizontal: 16, marginBottom: 6, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1 },
-  hintText: { fontSize: 13, fontWeight: "600" },
-  actions: { flexDirection: "row", paddingHorizontal: 16, gap: 8, marginBottom: 8 },
-  modeToggle: { flexDirection: "row", borderRadius: 12, borderWidth: 1, overflow: "hidden" },
-  modeBtn: { paddingHorizontal: 14, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
-  analyzeBtn: { flex: 1, borderRadius: 12, paddingVertical: 15, alignItems: "center" },
-  analyzeTxt: { fontWeight: "900", fontSize: 14, letterSpacing: 0.5 },
-  resetBtn: { width: 50, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  resetTxt: { fontSize: 16, fontWeight: "700" },
-  err: { color: "#FF3B30", fontSize: 12, paddingHorizontal: 16, marginBottom: 6, fontWeight: "600" },
-  map: { flex: 1 },
-  pin: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  pinTxt: { fontWeight: "900", fontSize: 13 },
-  sheet: { paddingHorizontal: 20, paddingTop: 4 },
-  cardPage: { width: Dimensions.get("window").width, paddingHorizontal: 20, paddingTop: 0, paddingBottom: 16 },
-  navRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
-  navArrow: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  navArrowTxt: { fontSize: 32, lineHeight: 36 },
-  navLabel: { fontSize: 14, fontWeight: "800" },
-  footer: { paddingHorizontal: 20, paddingTop: 4 },
-});

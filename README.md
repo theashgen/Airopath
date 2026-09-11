@@ -31,10 +31,11 @@
 ## Tech Stack
 
 - **Framework**: [Expo](https://expo.dev) (React Native) with [Expo Router](https://docs.expo.dev/router/introduction/) (file-based routing)
+- **Styling**: [NativeWind](https://www.nativewind.dev/) (Tailwind CSS for React Native)
 - **Maps**: `react-native-maps` with Google Maps provider
 - **Routing**: [OpenRouteService API](https://openrouteservice.org/)
 - **Air Quality**: [WAQI API](https://aqicn.org/api/)
-- **Auth & DB**: [Supabase](https://supabase.com/)
+- **Auth & DB**: [Supabase](https://supabase.com/) (email/password + Google OAuth)
 - **Language**: TypeScript
 
 ---
@@ -42,29 +43,60 @@
 ## Project Structure
 
 ```
-sam-front/
-├── app/
-│   ├── (tabs)/
-│   │   └── index.tsx        # Main map & route screen
-│   ├── login.tsx            # Login screen
-│   ├── register.tsx         # Registration screen
-│   ├── onboarding.tsx       # Onboarding flow
-│   └── profile.tsx          # User profile
-├── components/
-│   ├── LocationSearch.tsx   # Nominatim-powered place search with GPS fallback
-│   ├── RouteCard.tsx        # Route summary card with AQI score
-│   ├── BottomSheet.tsx      # Draggable bottom sheet
-│   ├── PinBar.tsx           # Start/end pin selection bar
-│   ├── AuthContext.tsx      # Auth state provider
-│   └── ThemeContext.tsx     # Theme provider
-├── lib/
-│   ├── routeService.ts      # Route fetching + AQI scoring logic
-│   └── supabase.ts          # Supabase client
+airopath/
+├── app/                        # Expo Router routes (file-based navigation)
+│   ├── (auth)/                 # Unauthenticated stack
+│   │   ├── _layout.tsx
+│   │   ├── login.tsx
+│   │   ├── register.tsx
+│   │   └── onboarding.tsx      # Shown once, right after first sign-in
+│   ├── (tabs)/                  # Authenticated stack
+│   │   ├── _layout.tsx
+│   │   └── index.tsx           # Main map & route screen
+│   ├── _layout.tsx              # Root layout: providers + auth-gated redirects
+│   └── profile.tsx              # User profile / settings
+│
+├── components/                  # Presentational, reusable UI (no routing/global state)
+│   ├── common/                  # Shared across screens
+│   │   ├── EmptyState.tsx       # Pre-analysis walkthrough steps
+│   │   └── LoadingOverlay.tsx   # Analysis loading indicator
+│   └── map/                     # Map-screen-specific pieces
+│       ├── BottomSheet.tsx      # Draggable bottom sheet
+│       ├── LocationSearch.tsx   # Nominatim-powered place search with GPS fallback
+│       ├── PinBar.tsx           # Start/end pin selection bar
+│       └── RouteCard.tsx        # Route summary card with AQI score
+│
+├── context/                     # App-wide React context providers
+│   ├── AuthContext.tsx          # Session/profile state + Supabase auth (incl. Google OAuth)
+│   └── ThemeContext.tsx         # Light/dark theme, wired into NativeWind's color scheme
+│
+├── lib/                         # Framework-agnostic logic (no React)
+│   ├── routeService.ts          # Route fetching + AQI scoring logic
+│   └── supabase.ts              # Supabase client + auto-refresh setup
+│
 ├── constants/
-│   └── theme.ts             # Design tokens, colors, map styles
-├── app.config.js            # Expo config (reads from .env)
-└── .env.example             # Environment variable template
+│   ├── theme.ts                 # Design tokens, colors, map styles
+│   └── env.ts                   # Typed accessors for env vars (via expo-constants)
+│
+├── supabase/
+│   └── migrations/               # SQL migrations (run in Supabase SQL editor / CLI)
+│
+├── assets/                      # Images, icons, splash screens
+│
+├── app.config.js                # Expo config (reads from .env)
+├── tailwind.config.js            # NativeWind/Tailwind theme tokens (light/dark)
+├── babel.config.js / metro.config.js  # NativeWind build wiring
+├── global.css                   # Tailwind directives, imported once in app/_layout.tsx
+└── .env.example                 # Environment variable template
 ```
+
+**Where does X live?**
+- Adding a new screen/route → `app/`
+- Adding a reusable UI piece used by more than one screen → `components/common/`
+- Adding something specific to the map screen → `components/map/`
+- Adding global state (auth, theme, etc.) → `context/`
+- Adding an API call / business logic with no JSX → `lib/`
+- Adding a color, font size, or other design constant → `constants/`
 
 ---
 

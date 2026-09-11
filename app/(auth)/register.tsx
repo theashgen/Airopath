@@ -1,11 +1,11 @@
-import { useAuth } from "@/components/AuthContext";
-import { useTheme } from "@/components/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { AntDesign } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
     ActivityIndicator, KeyboardAvoidingView, Platform,
-    StyleSheet, Text, TextInput, TouchableOpacity, View,
+    Text, TextInput, TouchableOpacity, View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -32,22 +32,29 @@ export default function RegisterScreen() {
 
     const handleGoogle = async () => {
         setError(null);
-        await signInWithGoogle();
+        const err = await signInWithGoogle();
+        if (err) setError(err);
     };
 
     const busy = loading || googleLoading;
 
     return (
-        <SafeAreaView style={[s.safe, { backgroundColor: t.bg }]}>
-            <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-                <View style={s.container}>
-                    <Text style={[s.logo, { color: t.text }]}>Create Account</Text>
-                    <Text style={[s.subtitle, { color: t.textSub }]}>Fill in your details or continue with social media</Text>
+        <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
+            <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+                <View className="flex-1 justify-center px-7">
+                    <Text className="text-[42px] font-black mb-2.5 tracking-[-1.5px] text-ink dark:text-ink-dark">
+                        Create Account
+                    </Text>
+                    <Text className="text-base mb-9 leading-[23px] text-inkSub dark:text-inkSub-dark">
+                        Fill in your details or continue with social media
+                    </Text>
 
-                    <View style={s.form}>
-                        <Text style={[s.label, { color: t.textSub }]}>Email Address</Text>
+                    <View className="w-full">
+                        <Text className="text-[13px] mb-2 ml-0.5 font-semibold tracking-[0.2px] text-inkSub dark:text-inkSub-dark">
+                            Email Address
+                        </Text>
                         <TextInput
-                            style={[s.input, { backgroundColor: t.surface2, color: t.text, borderColor: t.border }]}
+                            className="rounded-2xl border px-[18px] py-[17px] text-base mb-4 font-medium border-border dark:border-border-dark bg-surface2 dark:bg-surface2-dark text-ink dark:text-ink-dark"
                             placeholder="you@example.com"
                             placeholderTextColor={t.textMuted}
                             value={email}
@@ -56,9 +63,11 @@ export default function RegisterScreen() {
                             keyboardType="email-address"
                         />
 
-                        <Text style={[s.label, { color: t.textSub }]}>Password</Text>
+                        <Text className="text-[13px] mb-2 ml-0.5 font-semibold tracking-[0.2px] text-inkSub dark:text-inkSub-dark">
+                            Password
+                        </Text>
                         <TextInput
-                            style={[s.input, { backgroundColor: t.surface2, color: t.text, borderColor: t.border }]}
+                            className="rounded-2xl border px-[18px] py-[17px] text-base mb-4 font-medium border-border dark:border-border-dark bg-surface2 dark:bg-surface2-dark text-ink dark:text-ink-dark"
                             placeholder="••••••••"
                             placeholderTextColor={t.textMuted}
                             value={password}
@@ -66,9 +75,11 @@ export default function RegisterScreen() {
                             secureTextEntry
                         />
 
-                        <Text style={[s.label, { color: t.textSub }]}>Confirm password</Text>
+                        <Text className="text-[13px] mb-2 ml-0.5 font-semibold tracking-[0.2px] text-inkSub dark:text-inkSub-dark">
+                            Confirm password
+                        </Text>
                         <TextInput
-                            style={[s.input, { backgroundColor: t.surface2, color: t.text, borderColor: t.border }]}
+                            className="rounded-2xl border px-[18px] py-[17px] text-base mb-4 font-medium border-border dark:border-border-dark bg-surface2 dark:bg-surface2-dark text-ink dark:text-ink-dark"
                             placeholder="••••••••"
                             placeholderTextColor={t.textMuted}
                             value={confirm}
@@ -76,27 +87,33 @@ export default function RegisterScreen() {
                             secureTextEntry
                         />
 
-                        {error && <Text style={s.error}>{error}</Text>}
+                        {error && (
+                            <Text className="text-danger text-[13px] -mt-1 mb-4 ml-0.5 font-semibold">
+                                {error}
+                            </Text>
+                        )}
 
                         <TouchableOpacity
-                            style={[s.btn, { backgroundColor: t.text }, busy && s.btnDisabled]}
+                            className={`rounded-2xl py-5 items-center mt-3 bg-ink dark:bg-ink-dark ${busy ? "opacity-50" : ""}`}
                             onPress={handleRegister}
                             disabled={busy}
                             activeOpacity={0.85}
                         >
                             {loading
                                 ? <ActivityIndicator color={t.bg} />
-                                : <Text style={[s.btnTxt, { color: t.bg }]}>Sign Up</Text>
+                                : <Text className="font-black text-lg tracking-[-0.3px] text-bg dark:text-bg-dark">Sign Up</Text>
                             }
                         </TouchableOpacity>
 
-                        <View style={s.divRow}>
-                            <Text style={[s.divTxt, { color: t.textMuted }]}>• Or Continue with •</Text>
+                        <View className="flex-row items-center justify-center my-6">
+                            <Text className="text-[13px] font-semibold text-inkMuted dark:text-inkMuted-dark">
+                                • Or Continue with •
+                            </Text>
                         </View>
 
-                        <View style={s.socialRow}>
+                        <View className="flex-row justify-center gap-4">
                             <TouchableOpacity
-                                style={[s.googleBtn, { borderColor: t.border, backgroundColor: t.surface }, busy && s.btnDisabled]}
+                                className={`w-16 h-16 rounded-[18px] border-[1.5px] items-center justify-center border-border dark:border-border-dark bg-surface dark:bg-surface-dark ${busy ? "opacity-50" : ""}`}
                                 onPress={handleGoogle}
                                 disabled={busy}
                                 activeOpacity={0.85}
@@ -109,10 +126,10 @@ export default function RegisterScreen() {
                         </View>
                     </View>
 
-                    <View style={s.footer}>
-                        <Text style={[s.footerTxt, { color: t.textMuted }]}>Already have an account? </Text>
+                    <View className="flex-row justify-center mt-9">
+                        <Text className="text-sm text-inkMuted dark:text-inkMuted-dark">Already have an account? </Text>
                         <TouchableOpacity onPress={() => router.back()}>
-                            <Text style={[s.link, { color: t.text }]}>Sign in</Text>
+                            <Text className="text-sm font-extrabold underline text-ink dark:text-ink-dark">Sign in</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -120,25 +137,3 @@ export default function RegisterScreen() {
         </SafeAreaView>
     );
 }
-
-const s = StyleSheet.create({
-    safe: { flex: 1 },
-    flex: { flex: 1 },
-    container: { flex: 1, justifyContent: "center", paddingHorizontal: 28 },
-    logo: { fontSize: 42, fontWeight: "900", marginBottom: 10, letterSpacing: -1.5 },
-    subtitle: { fontSize: 16, marginBottom: 36, lineHeight: 23 },
-    form: { width: "100%" },
-    label: { fontSize: 13, marginBottom: 8, marginLeft: 2, fontWeight: "600", letterSpacing: 0.2 },
-    input: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 18, paddingVertical: 17, fontSize: 16, marginBottom: 16, fontWeight: "500" },
-    error: { color: "#FF3B30", fontSize: 13, marginTop: -4, marginBottom: 16, marginLeft: 2, fontWeight: "600" },
-    btn: { borderRadius: 16, paddingVertical: 20, alignItems: "center", marginTop: 12 },
-    btnDisabled: { opacity: 0.5 },
-    btnTxt: { fontWeight: "900", fontSize: 18, letterSpacing: -0.3 },
-    divRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginVertical: 24 },
-    divTxt: { fontSize: 13, fontWeight: "600" },
-    socialRow: { flexDirection: "row", justifyContent: "center", gap: 16 },
-    googleBtn: { width: 64, height: 64, borderRadius: 18, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-    footer: { flexDirection: "row", justifyContent: "center", marginTop: 36 },
-    footerTxt: { fontSize: 14 },
-    link: { fontSize: 14, fontWeight: "800", textDecorationLine: "underline" },
-});

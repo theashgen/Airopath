@@ -1,11 +1,10 @@
-import { useAuth } from "@/components/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { type UserType } from "@/lib/supabase";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
     ActivityIndicator,
-    StyleSheet,
     Text,
     TouchableOpacity, View
 } from "react-native";
@@ -53,10 +52,10 @@ export default function OnboardingScreen() {
     const handleContinue = async () => {
         if (!selected) { setError("Please choose a profile type."); return; }
         setLoading(true); setError(null);
-        
+
         const err = await saveProfile(selected);
         setLoading(false);
-        
+
         if (err) {
             setError(err);
         } else {
@@ -66,48 +65,56 @@ export default function OnboardingScreen() {
     };
 
     return (
-        <SafeAreaView style={s.safe}>
-            <View style={s.container}>
-                <View style={s.header}>
-                    <Text style={s.logo}>Find Your Perfect Route</Text>
-                    <Text style={s.sub}>
+        <SafeAreaView className="flex-1 bg-black">
+            <View className="flex-1 px-6 pb-5 pt-5">
+                <View className="mb-9 mt-2.5">
+                    <Text className="text-[36px] font-black text-white mb-3 leading-[42px] tracking-[-1px]">
+                        Find Your Perfect Route
+                    </Text>
+                    <Text className="text-base text-[#888] leading-6 font-medium">
                         Tell us how you travel so we can personalize your air quality recommendations.
                     </Text>
                 </View>
 
-                {/* 2x2 Grid Layout replaces the old ScrollView */}
-                <View style={s.grid}>
+                {/* 2x2 Grid Layout */}
+                <View className="flex-row flex-wrap justify-between gap-4">
                     {USER_TYPES.map((t) => {
                         const active = selected === t.key;
                         return (
                             <TouchableOpacity
                                 key={t.key}
-                                style={[s.card, active && s.cardActive]}
+                                className={`w-[47%] rounded-3xl p-5 border-2 min-h-[185px] ${active ? "border-white bg-white" : "border-[#222] bg-[#111]"}`}
                                 onPress={() => setSelected(t.key)}
                                 activeOpacity={0.7}
                             >
-                                <View style={[s.iconWrap, active && s.iconWrapActive]}>
+                                <View className={`w-[52px] h-[52px] rounded-2xl items-center justify-center mb-4 ${active ? "bg-[#eee]" : "bg-[#222]"}`}>
                                     <Feather name={t.icon} size={26} color={active ? "#000" : "#fff"} />
                                 </View>
-                                <Text style={[s.cardTitle, active && s.cardTitleActive]}>{t.title}</Text>
-                                <Text style={[s.cardDesc, active && s.cardDescActive]}>{t.desc}</Text>
+                                <Text className={`text-base font-extrabold mb-1.5 tracking-[-0.2px] ${active ? "text-black" : "text-white"}`}>
+                                    {t.title}
+                                </Text>
+                                <Text className={`text-[13px] leading-[18px] font-medium ${active ? "text-[#444]" : "text-[#777]"}`}>
+                                    {t.desc}
+                                </Text>
                             </TouchableOpacity>
                         );
                     })}
                 </View>
 
                 {/* Sticky Footer */}
-                <View style={s.footer}>
-                    {error && <Text style={s.error}>{error}</Text>}
+                <View className="flex-1 justify-end">
+                    {error && (
+                        <Text className="text-danger text-sm mb-4 text-center font-semibold">{error}</Text>
+                    )}
                     <TouchableOpacity
-                        style={[s.btn, (!selected || loading) && s.btnDisabled]}
+                        className={`rounded-[18px] py-5 items-center ${(!selected || loading) ? "opacity-40 bg-[#333]" : "bg-white"}`}
                         onPress={handleContinue}
                         disabled={!selected || loading}
                         activeOpacity={0.85}
                     >
                         {loading
                             ? <ActivityIndicator color="#000" />
-                            : <Text style={s.btnTxt}>Let's Get Started</Text>
+                            : <Text className="text-black font-black text-lg tracking-[-0.3px]">Let's Get Started</Text>
                         }
                     </TouchableOpacity>
                 </View>
@@ -115,35 +122,3 @@ export default function OnboardingScreen() {
         </SafeAreaView>
     );
 }
-
-const s = StyleSheet.create({
-    safe: { flex: 1, backgroundColor: "#000" }, // Ultra-modern dark background
-    container: { flex: 1, paddingHorizontal: 24, paddingBottom: 20, paddingTop: 20 },
-    header: { marginBottom: 36, marginTop: 10 },
-    logo: { fontSize: 36, fontWeight: "900", color: "#fff", textAlign: "left", marginBottom: 12, lineHeight: 42, letterSpacing: -1 },
-    sub: { fontSize: 16, color: "#888", textAlign: "left", lineHeight: 24, fontWeight: "500" },
-    
-    grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 16 },
-    card: { 
-        width: "47%", 
-        backgroundColor: "#111", 
-        borderRadius: 24, 
-        padding: 20, 
-        borderWidth: 2, 
-        borderColor: "#222",
-        minHeight: 185,
-    },
-    cardActive: { borderColor: "#fff", backgroundColor: "#fff" }, // Stark white active state
-    iconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: "#222", alignItems: "center", justifyContent: "center", marginBottom: 16 },
-    iconWrapActive: { backgroundColor: "#eee" },
-    cardTitle: { fontSize: 16, fontWeight: "800", color: "#fff", marginBottom: 6, letterSpacing: -0.2 },
-    cardTitleActive: { color: "#000" },
-    cardDesc: { fontSize: 13, color: "#777", lineHeight: 18, fontWeight: "500" },
-    cardDescActive: { color: "#444" },
-    
-    footer: { flex: 1, justifyContent: "flex-end" },
-    error: { color: "#FF3B30", fontSize: 14, marginBottom: 16, textAlign: "center", fontWeight: "600" },
-    btn: { backgroundColor: "#fff", borderRadius: 18, paddingVertical: 20, alignItems: "center" },
-    btnDisabled: { opacity: 0.4, backgroundColor: "#333" },
-    btnTxt: { color: "#000", fontWeight: "900", fontSize: 18, letterSpacing: -0.3 },
-});

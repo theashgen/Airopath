@@ -5,7 +5,7 @@ export default {
     "owner": "theashgens-team",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/light icon.png",
+    "icon": "./assets/images/light-icon.png",
     "scheme": "samfront",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -16,8 +16,8 @@ export default {
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
-        "foregroundImage": "./assets/images/light icon.png",
-        "monochromeImage": "./assets/images/dark icon.png"
+        "foregroundImage": "./assets/images/light-icon.png",
+        "monochromeImage": "./assets/images/dark-icon.png"
       },
       "config": {
         "googleMaps": {

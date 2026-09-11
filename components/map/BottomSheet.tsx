@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Dimensions, PanResponder, StyleSheet, View } from "react-native";
-import { useTheme } from "./ThemeContext";
+import { Animated, Dimensions, PanResponder, View } from "react-native";
 
 const { height } = Dimensions.get("window");
 
@@ -18,7 +17,6 @@ interface Props {
 }
 
 export default function BottomSheet({ children, sheetRef, initialSnap = SNAP.COLLAPSED }: Props) {
-  const { theme: t } = useTheme();
   const translateY = useRef(new Animated.Value(height)).current;
   const lastY = useRef(initialSnap);
 
@@ -57,27 +55,22 @@ export default function BottomSheet({ children, sheetRef, initialSnap = SNAP.COL
   })).current;
 
   return (
-    <Animated.View style={[s.sheet, {
-      backgroundColor: t.sheetBg,
-      borderColor: t.border,
-      shadowColor: "#000",
-      shadowOpacity: 0.12,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: -4 },
-      elevation: 16,
-      transform: [{ translateY }],
-    }]}>
-      <View style={s.handleWrap} {...pan.panHandlers}>
-        <View style={[s.handle, { backgroundColor: t.border2 }]} />
+    <Animated.View
+      className="absolute left-0 right-0 bottom-0 rounded-t-3xl border-t bg-sheetBg dark:bg-sheetBg-dark border-border dark:border-border-dark"
+      style={{
+        height,
+        shadowColor: "#000",
+        shadowOpacity: 0.12,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: -4 },
+        elevation: 16,
+        transform: [{ translateY }],
+      }}
+    >
+      <View className="py-3.5 items-center" {...pan.panHandlers}>
+        <View className="w-10 h-1 rounded-full bg-border2 dark:bg-border2-dark" />
       </View>
-      <View style={s.body}>{children}</View>
+      <View className="flex-1">{children}</View>
     </Animated.View>
   );
 }
-
-const s = StyleSheet.create({
-  sheet: { position: "absolute", left: 0, right: 0, bottom: 0, height, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1 },
-  handleWrap: { paddingVertical: 14, alignItems: "center" },
-  handle: { width: 40, height: 4, borderRadius: 2 },
-  body: { flex: 1 },
-});

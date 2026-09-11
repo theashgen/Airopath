@@ -1,5 +1,5 @@
-import { LatLon } from "@/components/LocationSearch";
-import {WAQI_TOKEN, ORS_KEY} from "@/constants/theme"
+import { LatLon } from "@/components/map/LocationSearch";
+import { WAQI_TOKEN, ORS_KEY } from "@/constants/env";
 
 export type TravelMode = 'cycling' | 'walking';
 

@@ -1,10 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
-import { useTheme } from "./ThemeContext";
+import { Animated, Text, View } from "react-native";
 
 export default function LoadingOverlay({ message }: { message?: string }) {
-  const { theme: t } = useTheme();
-
   // ✅ Each ref declared at the top level - NOT inside a loop/map (Rules of Hooks)
   const anim0 = useRef(new Animated.Value(0.2)).current;
   const anim1 = useRef(new Animated.Value(0.2)).current;
@@ -22,20 +19,15 @@ export default function LoadingOverlay({ message }: { message?: string }) {
   }, []);
 
   return (
-    <View style={s.wrap}>
-      <View style={s.dots}>
+    <View className="items-center py-10">
+      <View className="flex-row gap-1.5 mb-3.5">
         {anims.map((a, i) => (
-          <Animated.View key={i} style={[s.dot, { backgroundColor: t.accent, opacity: a }]} />
+          <Animated.View key={i} className="w-2 h-2 rounded-full bg-ink dark:bg-ink-dark" style={{ opacity: a }} />
         ))}
       </View>
-      <Text style={[s.label, { color: t.sheetTextSub }]}>{message || "Fetching AQI data…"}</Text>
+      <Text className="text-sm font-bold tracking-[-0.2px] text-sheetTextSub dark:text-sheetTextSub-dark">
+        {message || "Fetching AQI data…"}
+      </Text>
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  wrap: { alignItems: "center", paddingVertical: 40 },
-  dots: { flexDirection: "row", gap: 6, marginBottom: 14 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  label: { fontSize: 14, fontWeight: "700", letterSpacing: -0.2 },
-});
