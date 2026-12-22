@@ -1,47 +1,27 @@
+import { Tap } from "@/components/common/Motion";
+import { useTheme } from "@/context/ThemeContext";
+import { Feather } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
-interface Props { startPin: any; endPin: any; }
-
-const steps = ["Tap FROM to set start", "Tap TO to set end", "Tap Analyze to compare"];
-
-export default function EmptyState({ startPin, endPin }: Props) {
-  const active = !startPin ? 0 : !endPin ? 1 : 2;
-
+export default function EmptyState({ start, onPress }: { start: boolean; onPress: () => void }) {
+  const { theme: t } = useTheme();
   return (
-    <View>
-      {steps.map((text, i) => {
-        const isActive = i === active;
-        return (
-          <View
-            key={i}
-            className="flex-row items-center gap-4 py-[18px] border-b border-sheetBorder dark:border-sheetBorder-dark"
-          >
-            <View
-              className={`w-[30px] h-[30px] rounded-full border-[1.5px] items-center justify-center ${isActive
-                  ? "bg-sheetText dark:bg-sheetText-dark border-sheetText dark:border-sheetText-dark"
-                  : "bg-sheetBg dark:bg-sheetBg-dark border-sheetBorder dark:border-sheetBorder-dark"
-                }`}
-            >
-              <Text
-                className={`text-[13px] font-extrabold ${isActive
-                    ? "text-sheetBg dark:text-sheetBg-dark"
-                    : "text-sheetTextSub dark:text-sheetTextSub-dark"
-                  }`}
-              >
-                {i + 1}
-              </Text>
-            </View>
-            <Text
-              className={`text-base font-bold tracking-[-0.2px] ${isActive
-                  ? "text-sheetText dark:text-sheetText-dark"
-                  : "text-sheetTextSub dark:text-sheetTextSub-dark"
-                }`}
-            >
-              {text}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
+    <Tap accessibilityRole="button" onPress={onPress} className="py-3 flex-row gap-4 items-center">
+      <View
+        className="w-12 h-12 rounded-2xl items-center justify-center"
+        style={{ backgroundColor: t.sheetSurface }}
+      >
+        <Feather name="map-pin" size={23} color={t.sheetText} />
+      </View>
+      <View className="flex-1 gap-1">
+        <Text className="text-lg font-bold" style={{ color: t.sheetText }}>
+          {start ? "Choose a starting point" : "Where to?"}
+        </Text>
+        <Text className="text-sm" style={{ color: t.sheetTextSub }}>
+          Search for a place or drop a pin.
+        </Text>
+      </View>
+      <Feather name="arrow-right" size={22} color={t.sheetText} />
+    </Tap>
   );
 }

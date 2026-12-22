@@ -1,262 +1,263 @@
+import Animated, { useReducedMotion } from "react-native-reanimated";
+import { Tap, confirm } from "@/components/common/Motion";
 import { Feather } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Location from "expo-location";
-import {
-    ActivityIndicator,
-    FlatList,
-    Keyboard,
-    Modal,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Keyboard, Modal, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/context/ThemeContext";
 
 export type LatLon = { latitude: number; longitude: number };
 
 interface Suggestion {
-    id: string;
-    mainText: string;
-    secondaryText: string;
-    lat: number;
-    lon: number;
+  id: string;
+  mainText: string;
+  secondaryText: string;
+  lat: number;
+  lon: number;
 }
 
 interface Props {
-    visible: boolean;
-    target: "start" | "end";
-    onSelect: (label: string, coords: LatLon) => void;
-    onTapMap: () => void;
-    onClose: () => void;
+  target: "start" | "end";
+  onSelect: (label: string, coords: LatLon) => void;
+  onTapMap: () => void;
+  onClose: () => void;
 }
 
 const DEBOUNCE_MS = 400;
 
 // Nominatim usage policy requires a valid User-Agent
 const NOMINATIM_HEADERS = {
-    "User-Agent": "AiroPath/1.0 (ashwin.sathiyamoorthy.d@gmail.com)",
-    "Accept-Language": "en",
+  "User-Agent": "AiroPath/1.0 (ashwin.sathiyamoorthy.d@gmail.com)",
+  "Accept-Language": "en",
 };
 
-export default function LocationSearch({ visible, target, onSelect, onTapMap, onClose }: Props) {
-    const { theme: t } = useTheme();
-    const insets = useSafeAreaInsets();
-    const inputRef = useRef<TextInput>(null);
+export default function LocationSearch({ target, onSelect, onTapMap, onClose }: Props) {
+  const { theme: t } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const request = useRef(0);
 
-    const [query, setQuery] = useState("");
-    const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [locating, setLocating] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const useCurrentLocation = async () => {
-        setLocating(true);
-        setError(null);
-        try {
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== "granted") throw new Error("Location permission denied");
+  const useCurrentLocation = async () => {
+    const id = ++request.current;
+    setLocating(true);
+    setError(null);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") throw new Error("Location permission denied");
 
-            const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-            const { latitude, longitude } = pos.coords;
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { latitude, longitude } = pos.coords;
 
-            // Reverse-geocode with Nominatim to get a readable label
-            const res = await fetch(
-                `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
-                { headers: NOMINATIM_HEADERS }
-            );
-            const json = await res.json();
-            const label = json.display_name
-                ? (json.display_name as string).split(", ").slice(0, 2).join(", ")
-                : "My Location";
+      if (request.current === id) onSelect("My location", { latitude, longitude });
+    } catch {
+      if (request.current === id)
+        setError("Couldn’t find your location. Check location access or drop a pin.");
+    } finally {
+      if (request.current === id) setLocating(false);
+    }
+  };
 
-            onSelect(label, { latitude, longitude });
-        } catch (e: any) {
-            setError(e.message ?? "Could not get location");
-        } finally {
-            setLocating(false);
-        }
-    };
+  useEffect(
+    () => () => {
+      request.current++;
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    [],
+  );
+  const fetchSuggestions = useCallback(async (text: string, id: number) => {
+    if (text.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const url =
+        `https://nominatim.openstreetmap.org/search` +
+        `?q=${encodeURIComponent(text)}` +
+        `&format=json&limit=8&addressdetails=1`;
 
-    // Focus input when opened
-    useEffect(() => {
-        if (visible) {
-            setQuery("");
-            setSuggestions([]);
-            setError(null);
-            setTimeout(() => inputRef.current?.focus(), 150);
-        }
-    }, [visible]);
+      const res = await fetch(url, { headers: NOMINATIM_HEADERS });
+      if (!res.ok) throw new Error(`Nominatim error: ${res.status}`);
+      const json: any[] = await res.json();
 
-    const fetchSuggestions = useCallback(async (text: string) => {
-        if (text.trim().length < 2) { setSuggestions([]); return; }
-        setLoading(true);
-        setError(null);
-        try {
-            const url =
-                `https://nominatim.openstreetmap.org/search` +
-                `?q=${encodeURIComponent(text)}` +
-                `&format=json&limit=8&addressdetails=1`;
+      const mapped: Suggestion[] = json.map((item) => {
+        // Split display_name into a main part and secondary part
+        const parts = (item.display_name as string).split(", ");
+        const mainText = parts.slice(0, 2).join(", ");
+        const secondaryText = parts.slice(2).join(", ");
+        return {
+          id: item.place_id.toString(),
+          mainText,
+          secondaryText,
+          lat: parseFloat(item.lat),
+          lon: parseFloat(item.lon),
+        };
+      });
+      if (request.current === id) setSuggestions(mapped);
+    } catch {
+      if (request.current === id) setError("Search is unavailable. Try again or drop a pin.");
+    } finally {
+      if (request.current === id) setLoading(false);
+    }
+  }, []);
 
-            const res = await fetch(url, { headers: NOMINATIM_HEADERS });
-            if (!res.ok) throw new Error(`Nominatim error: ${res.status}`);
-            const json: any[] = await res.json();
+  const onChangeText = (text: string) => {
+    const id = ++request.current;
+    setLocating(false);
+    setQuery(text);
+    setLoading(text.trim().length >= 2);
+    setSuggestions([]);
+    setError(null);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (text.trim().length >= 2)
+      debounceRef.current = setTimeout(() => fetchSuggestions(text, id), DEBOUNCE_MS);
+  };
 
-            const mapped: Suggestion[] = json.map((item) => {
-                // Split display_name into a main part and secondary part
-                const parts = (item.display_name as string).split(", ");
-                const mainText = parts.slice(0, 2).join(", ");
-                const secondaryText = parts.slice(2).join(", ");
-                return {
-                    id: item.place_id.toString(),
-                    mainText,
-                    secondaryText,
-                    lat: parseFloat(item.lat),
-                    lon: parseFloat(item.lon),
-                };
-            });
-            setSuggestions(mapped);
-        } catch (e: any) {
-            setError(e.message ?? "Search failed");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+  // Nominatim returns coords directly — no second API call needed
+  const pickPlace = (s: Suggestion) => {
+    Keyboard.dismiss();
+    onSelect(s.mainText, { latitude: s.lat, longitude: s.lon });
+  };
 
-    const onChangeText = (text: string) => {
-        setQuery(text);
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => fetchSuggestions(text), DEBOUNCE_MS);
-    };
+  const isStart = target === "start";
 
-    // Nominatim returns coords directly — no second API call needed
-    const pickPlace = (s: Suggestion) => {
-        Keyboard.dismiss();
-        onSelect(s.mainText, { latitude: s.lat, longitude: s.lon });
-    };
-
-    const isStart = target === "start";
-
-    return (
-        <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-            <View className="flex-1 bg-bg dark:bg-bg-dark">
-                {/* ── Header ── */}
-                <View
-                    className="flex-row items-center gap-3 px-4 pb-3 border-b border-border dark:border-border-dark"
-                    style={{ paddingTop: insets.top + 8 }}
+  return (
+    <Modal
+      visible
+      animationType={reduced ? "none" : "slide"}
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: t.bg,
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom,
+          paddingHorizontal: 18,
+        }}
+      >
+        <View className="flex-row gap-2 items-center mb-3">
+          <Tap
+            accessibilityRole="button"
+            accessibilityLabel="Close search"
+            onPress={onClose}
+            className="w-12 h-12 items-center justify-center"
+          >
+            <Feather name="arrow-left" size={24} color={t.text} />
+          </Tap>
+          <Text className="font-bold text-xl" style={{ color: t.text }}>
+            {isStart ? "Starting point" : "Destination"}
+          </Text>
+        </View>
+        <View
+          className="flex-row items-center gap-3 pl-4 pr-1 rounded-2xl border"
+          style={{ backgroundColor: t.surface, borderColor: t.accent }}
+        >
+          <Feather name="search" size={20} color={t.accent} />
+          <TextInput
+            autoFocus
+            className="flex-1 text-base min-h-[56px]"
+            style={{ color: t.text }}
+            placeholderTextColor={t.textMuted}
+            placeholder="Search for a place or address"
+            value={query}
+            onChangeText={onChangeText}
+            returnKeyType="search"
+            autoCorrect={false}
+          />
+          {loading && <ActivityIndicator color={t.accent} />}
+          {!!query && (
+            <Tap
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              className="w-12 h-12 items-center justify-center"
+              onPress={() => onChangeText("")}
+            >
+              <Animated.View entering={confirm}>
+                <Feather name="x" size={20} color={t.textSub} />
+              </Animated.View>
+            </Tap>
+          )}
+        </View>
+        {error && (
+          <Text accessibilityRole="alert" className="mt-4" style={{ color: t.danger }}>
+            {error}
+          </Text>
+        )}
+        <FlatList
+          keyboardShouldPersistTaps="handled"
+          data={suggestions}
+          keyExtractor={(s) => s.id}
+          ListHeaderComponent={
+            <View className="mt-3">
+              {isStart && !query && (
+                <Tap
+                  accessibilityRole="button"
+                  disabled={locating}
+                  onPress={useCurrentLocation}
+                  className="flex-row items-center gap-4 px-3 py-5"
                 >
-                    <TouchableOpacity onPress={onClose} className="w-8 h-8 items-center justify-center" activeOpacity={0.7}>
-                        <Text className="text-base text-inkSub dark:text-inkSub-dark">✕</Text>
-                    </TouchableOpacity>
-                    <Text className="text-base font-bold text-ink dark:text-ink-dark">
-                        Set {isStart ? "start" : "end"} location
-                    </Text>
-                </View>
-
-                {/* ── Search box ── */}
-                <View className="flex-row items-center gap-2.5 px-4 py-3.5 border-b border-border dark:border-border-dark">
-                    <View className={`w-2 h-2 rounded-full ${isStart ? "bg-ink dark:bg-ink-dark" : "bg-inkSub dark:bg-inkSub-dark"}`} />
-                    <TextInput
-                        ref={inputRef}
-                        className="flex-1 text-[15px] text-ink dark:text-ink-dark"
-                        placeholderTextColor={t.textMuted}
-                        placeholder={`Search ${isStart ? "start" : "destination"}…`}
-                        value={query}
-                        onChangeText={onChangeText}
-                        returnKeyType="search"
-                        autoCorrect={false}
-                    />
-                    {loading && <ActivityIndicator size="small" color={t.accent} />}
-                </View>
-
-                {/* ── Error ── */}
-                {error && (
-                    <Text className="text-danger text-xs px-4 pt-2.5">⚠ {error}</Text>
-                )}
-
-                {/* ── Suggestions ── */}
-                {suggestions.length > 0 && (
-                    <FlatList
-                        keyboardShouldPersistTaps="handled"
-                        data={suggestions}
-                        keyExtractor={(item) => item.id}
-                        ItemSeparatorComponent={() => (
-                            <View className="h-px ml-[60px] bg-border dark:bg-border-dark" />
-                        )}
-                        renderItem={({ item }) => (
-                            <TouchableOpacity
-                                className="flex-row items-center gap-3 px-4 py-3.5"
-                                onPress={() => pickPlace(item)}
-                                activeOpacity={0.7}
-                            >
-                                <View className="w-8 h-8 rounded-lg items-center justify-center bg-surface2 dark:bg-surface2-dark">
-                                    <Feather name="map-pin" size={16} color={t.textMuted} />
-                                </View>
-                                <View className="flex-1">
-                                    <Text className="text-sm font-semibold mb-0.5 text-ink dark:text-ink-dark" numberOfLines={1}>
-                                        {item.mainText}
-                                    </Text>
-                                    <Text className="text-xs text-inkSub dark:text-inkSub-dark" numberOfLines={1}>
-                                        {item.secondaryText}
-                                    </Text>
-                                </View>
-                            </TouchableOpacity>
-                        )}
-                    />
-                )}
-
-                {/* ── Current location shortcut (start pin only) ── */}
-                {isStart && query.length === 0 && (
-                    <TouchableOpacity
-                        className="flex-row items-center gap-3 px-4 py-3.5 border-b border-border dark:border-border-dark"
-                        onPress={useCurrentLocation}
-                        activeOpacity={0.7}
-                        disabled={locating}
-                    >
-                        <View className="w-8 h-8 rounded-lg items-center justify-center bg-surface2 dark:bg-surface2-dark">
-                            {locating
-                                ? <ActivityIndicator size="small" color={t.accent} />
-                                : <Feather name="navigation" size={16} color={t.accent} />
-                            }
-                        </View>
-                        <View className="flex-1">
-                            <Text className="text-sm font-semibold text-ink dark:text-ink-dark">
-                                {locating ? "Getting location…" : "Use current location"}
-                            </Text>
-                            <Text className="text-xs text-inkMuted dark:text-inkMuted-dark">
-                                Auto-detect where you are
-                            </Text>
-                        </View>
-                        {!locating && <Feather name="chevron-right" size={16} color={t.textMuted} />}
-                    </TouchableOpacity>
-                )}
-
-                {/* ── Empty state ── */}
-                {!loading && !error && suggestions.length === 0 && query.length === 0 && (
-                    <View className="flex-1 items-center pt-8 gap-2">
-                        <Text className="text-[13px] text-inkMuted dark:text-inkMuted-dark">
-                            Type a place name or address above
-                        </Text>
-                    </View>
-                )}
-
-                {/* ── Tap-map fallback ── */}
-                <View
-                    className="border-t pt-3 px-4 border-border dark:border-border-dark"
-                    style={{ paddingBottom: insets.bottom + 12 }}
-                >
-                    <TouchableOpacity
-                        className="flex-row items-center gap-2.5 py-3 px-4 rounded-[10px] border bg-surface dark:bg-surface-dark border-border dark:border-border-dark"
-                        onPress={onTapMap}
-                        activeOpacity={0.7}
-                    >
-                        <Feather name="map" size={18} color={t.textSub} />
-                        <Text className="text-sm text-inkSub dark:text-inkSub-dark">Tap on map instead</Text>
-                    </TouchableOpacity>
-                </View>
+                  {locating ? (
+                    <ActivityIndicator color={t.accent} />
+                  ) : (
+                    <Feather name="navigation" size={20} color={t.accent} />
+                  )}
+                  <Text className="text-base font-bold" style={{ color: t.text }}>
+                    {locating ? "Getting location…" : "Use current location"}
+                  </Text>
+                </Tap>
+              )}
+              <Tap
+                accessibilityRole="button"
+                className="flex-row items-center gap-4 px-3 py-5"
+                onPress={onTapMap}
+              >
+                <Feather name="map" size={20} color={t.accent} />
+                <Text className="text-base font-bold" style={{ color: t.text }}>
+                  Drop a pin on the map
+                </Text>
+              </Tap>
             </View>
-        </Modal>
-    );
+          }
+          ListEmptyComponent={
+            !loading && !error && query.trim().length >= 2 ? (
+              <Text className="py-4 text-center" style={{ color: t.textSub }}>
+                No places found. Try a nearby street or landmark.
+              </Text>
+            ) : null
+          }
+          renderItem={({ item }) => (
+            <Tap
+              accessibilityRole="button"
+              className="flex-row items-center gap-4 py-4 px-3 border-t"
+              style={{ borderColor: t.border }}
+              onPress={() => pickPlace(item)}
+            >
+              <Feather name="map-pin" size={20} color={t.textSub} />
+              <View className="flex-1 gap-1">
+                <Text className="font-semibold text-base" numberOfLines={2} style={{ color: t.text }}>
+                  {item.mainText}
+                </Text>
+                {!!item.secondaryText && (
+                  <Text numberOfLines={2} style={{ color: t.textSub }}>
+                    {item.secondaryText}
+                  </Text>
+                )}
+              </View>
+            </Tap>
+          )}
+        />
+      </View>
+    </Modal>
+  );
 }

@@ -79,6 +79,7 @@ export default {
         "projectId": "74c83049-3727-4169-9bdf-9a3acf60bd06"
       },
       googleMapsKey: process.env.GOOGLE_MAPS_API_KEY,
+      simulateAqi: process.env.AIROPATH_SHOWCASE === "1",
       waqiToken: process.env.WAQI_TOKEN,
       orsKey: process.env.ORS_KEY,
       googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,

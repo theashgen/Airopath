@@ -1,117 +1,65 @@
+import { Tap } from "@/components/common/Motion";
+import ActivityPicker from "@/components/common/ActivityPicker";
+import Brand from "@/components/common/Brand";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { type UserType } from "@/lib/preferences";
-import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
-import {
-    ActivityIndicator,
-    Text,
-    TouchableOpacity, View
-} from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const USER_TYPES: {
-    key: UserType;
-    icon: keyof typeof Feather.glyphMap;
-    title: string;
-    desc: string;
-}[] = [
-        {
-            key: "cyclist",
-            icon: "wind",
-            title: "Cyclist",
-            desc: "I ride regularly and need clean air for health.",
-        },
-        {
-            key: "walker",
-            icon: "activity",
-            title: "Walker",
-            desc: "I walk or jog and want to avoid pollution.",
-        },
-        {
-            key: "aqi_avoider",
-            icon: "shield",
-            title: "Health Conscious",
-            desc: "I have respiratory concerns and minimise AQI.",
-        },
-        {
-            key: "casual",
-            icon: "map",
-            title: "Exploring",
-            desc: "Curious about air quality on my usual routes.",
-        },
-    ];
-
 export default function OnboardingScreen() {
-    const { saveProfile } = useAuth();
-    const [selected, setSelected] = useState<UserType | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const handleContinue = async () => {
-        if (!selected) { setError("Please choose a profile type."); return; }
-        setLoading(true); setError(null);
-
-        const err = await saveProfile(selected);
-        setLoading(false);
-
-        if (err) setError(err);
-    };
-
-    return (
-        <SafeAreaView className="flex-1 bg-black">
-            <View className="flex-1 px-6 pb-5 pt-5">
-                <View className="mb-9 mt-2.5">
-                    <Text className="text-[36px] font-black text-white mb-3 leading-[42px] tracking-[-1px]">
-                        Find Your Perfect Route
-                    </Text>
-                    <Text className="text-base text-[#888] leading-6 font-medium">
-                        Tell us how you travel so we can personalize your air quality recommendations.
-                    </Text>
-                </View>
-
-                {/* 2x2 Grid Layout */}
-                <View className="flex-row flex-wrap justify-between gap-4">
-                    {USER_TYPES.map((t) => {
-                        const active = selected === t.key;
-                        return (
-                            <TouchableOpacity
-                                key={t.key}
-                                className={`w-[47%] rounded-3xl p-5 border-2 min-h-[185px] ${active ? "border-white bg-white" : "border-[#222] bg-[#111]"}`}
-                                onPress={() => setSelected(t.key)}
-                                activeOpacity={0.7}
-                            >
-                                <View className={`w-[52px] h-[52px] rounded-2xl items-center justify-center mb-4 ${active ? "bg-[#eee]" : "bg-[#222]"}`}>
-                                    <Feather name={t.icon} size={26} color={active ? "#000" : "#fff"} />
-                                </View>
-                                <Text className={`text-base font-extrabold mb-1.5 tracking-[-0.2px] ${active ? "text-black" : "text-white"}`}>
-                                    {t.title}
-                                </Text>
-                                <Text className={`text-[13px] leading-[18px] font-medium ${active ? "text-[#444]" : "text-[#777]"}`}>
-                                    {t.desc}
-                                </Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
-
-                {/* Sticky Footer */}
-                <View className="flex-1 justify-end">
-                    {error && (
-                        <Text className="text-danger text-sm mb-4 text-center font-semibold">{error}</Text>
-                    )}
-                    <TouchableOpacity
-                        className={`rounded-[18px] py-5 items-center ${(!selected || loading) ? "opacity-40 bg-[#333]" : "bg-white"}`}
-                        onPress={handleContinue}
-                        disabled={!selected || loading}
-                        activeOpacity={0.85}
-                    >
-                        {loading
-                            ? <ActivityIndicator color="#000" />
-                            : <Text className="text-black font-black text-lg tracking-[-0.3px]">Get Started</Text>
-                        }
-                    </TouchableOpacity>
-                </View>
-            </View>
-        </SafeAreaView>
-    );
+  const { saveProfile } = useAuth();
+  const { theme: t } = useTheme();
+  const [selected, setSelected] = useState<UserType | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit() {
+    if (!selected || saving) return;
+    setSaving(true);
+    setError(await saveProfile(selected));
+    setSaving(false);
+  }
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView contentContainerClassName="grow px-6 py-6">
+        <Brand />
+        <Text
+          className="mt-10 text-[34px] leading-10 font-black tracking-tight"
+          style={{ color: t.text }}
+        >
+          How do you get around?
+        </Text>
+        <Text className="mt-3 mb-7 text-base leading-6" style={{ color: t.textSub }}>
+          Choose the option that fits you best. You can change it in your profile.
+        </Text>
+        <ActivityPicker selected={selected} onSelect={setSelected} />
+        <View className="flex-1 justify-end pt-8">
+          {error && (
+            <Text accessibilityRole="alert" className="mb-3" style={{ color: t.danger }}>
+              {error}
+            </Text>
+          )}
+          <Tap
+            accessibilityRole="button"
+            disabled={!selected || saving}
+            onPress={submit}
+            className="items-center rounded-2xl py-4"
+            style={{ backgroundColor: selected ? t.accent : t.surface2 }}
+          >
+            {saving ? (
+              <ActivityIndicator color={t.btnText} />
+            ) : (
+              <Text
+                className="text-base font-bold"
+                style={{ color: selected ? t.btnText : t.textMuted }}
+              >
+                Continue
+              </Text>
+            )}
+          </Tap>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }

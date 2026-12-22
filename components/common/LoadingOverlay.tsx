@@ -1,33 +1,32 @@
-import { useEffect, useRef } from "react";
-import { Animated, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { Tap, appear } from "@/components/common/Motion";
+import { useTheme } from "@/context/ThemeContext";
+import { ActivityIndicator, Text, View } from "react-native";
 
-export default function LoadingOverlay({ message }: { message?: string }) {
-  // ✅ Each ref declared at the top level - NOT inside a loop/map (Rules of Hooks)
-  const anim0 = useRef(new Animated.Value(0.2)).current;
-  const anim1 = useRef(new Animated.Value(0.2)).current;
-  const anim2 = useRef(new Animated.Value(0.2)).current;
-  const anims = [anim0, anim1, anim2];
-
-  useEffect(() => {
-    anims.forEach((a, i) => {
-      Animated.loop(Animated.sequence([
-        Animated.delay(i * 140),
-        Animated.timing(a, { toValue: 1, duration: 300, useNativeDriver: true }),
-        Animated.timing(a, { toValue: 0.2, duration: 300, useNativeDriver: true }),
-      ])).start();
-    });
-  }, []);
-
+export default function LoadingOverlay({
+  message,
+  onCancel,
+}: {
+  message: string;
+  onCancel: () => void;
+}) {
+  const { theme: t } = useTheme();
   return (
-    <View className="items-center py-10">
-      <View className="flex-row gap-1.5 mb-3.5">
-        {anims.map((a, i) => (
-          <Animated.View key={i} className="w-2 h-2 rounded-full bg-ink dark:bg-ink-dark" style={{ opacity: a }} />
-        ))}
-      </View>
-      <Text className="text-sm font-bold tracking-[-0.2px] text-sheetTextSub dark:text-sheetTextSub-dark">
-        {message || "Fetching AQI data…"}
-      </Text>
+    <View className="flex-row items-center gap-3 py-3">
+      <ActivityIndicator size="large" color={t.sheetText} />
+      <Animated.Text
+        key={message}
+        entering={appear}
+        accessibilityLiveRegion="polite"
+        style={{ flex: 1, fontWeight: "700", fontSize: 16, color: t.sheetText }}
+      >
+        {message}
+      </Animated.Text>
+      <Tap accessibilityRole="button" onPress={onCancel} className="min-h-[48px] px-2 justify-center">
+        <Text className="font-bold" style={{ color: t.sheetText }}>
+          Cancel
+        </Text>
+      </Tap>
     </View>
   );
 }
