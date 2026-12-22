@@ -23,8 +23,8 @@
 | 🚴 **Multi-mode** | Supports cycling and walking travel modes via OpenRouteService |
 | 📍 **Location search** | Nominatim (OpenStreetMap) autocomplete for start/end points with current location detection |
 | 📊 **Route cards** | Side-by-side route comparison with distance, duration, and AQI score |
-| 🔐 **Auth** | Email/password + Google OAuth via Supabase |
-| 🌗 **Dark / Light theme** | Stark monochromatic theme that auto-follows system preference |
+| 🔐 **Auth** | Native Google Sign-In |
+| 🌗 **Dark / Light theme** | Saved on this device, dark by default |
 
 ---
 
@@ -35,7 +35,7 @@
 - **Maps**: `react-native-maps` with Google Maps provider
 - **Routing**: [OpenRouteService API](https://openrouteservice.org/)
 - **Air Quality**: [WAQI API](https://aqicn.org/api/)
-- **Auth & DB**: [Supabase](https://supabase.com/) (email/password + Google OAuth)
+- **Accounts and preferences** — Native Google Sign-In and AsyncStorage
 - **Language**: TypeScript
 
 ---
@@ -48,7 +48,6 @@ airopath/
 │   ├── (auth)/                 # Unauthenticated stack
 │   │   ├── _layout.tsx
 │   │   ├── login.tsx
-│   │   ├── register.tsx
 │   │   └── onboarding.tsx      # Shown once, right after first sign-in
 │   ├── (tabs)/                  # Authenticated stack
 │   │   ├── _layout.tsx
@@ -67,19 +66,16 @@ airopath/
 │       └── RouteCard.tsx        # Route summary card with AQI score
 │
 ├── context/                     # App-wide React context providers
-│   ├── AuthContext.tsx          # Session/profile state + Supabase auth (incl. Google OAuth)
+│   ├── AuthContext.tsx          # Google session and local onboarding
 │   └── ThemeContext.tsx         # Light/dark theme, wired into NativeWind's color scheme
 │
 ├── lib/                         # Framework-agnostic logic (no React)
 │   ├── routeService.ts          # Route fetching + AQI scoring logic
-│   └── supabase.ts              # Supabase client + auto-refresh setup
+│   └── preferences.ts           # Activity preference per Google account
 │
 ├── constants/
 │   ├── theme.ts                 # Design tokens, colors, map styles
 │   └── env.ts                   # Typed accessors for env vars (via expo-constants)
-│
-├── supabase/
-│   └── migrations/               # SQL migrations (run in Supabase SQL editor / CLI)
 │
 ├── assets/                      # Images, icons, splash screens
 │
@@ -130,49 +126,29 @@ npm install
 cp .env.example .env
 ```
 
-Then fill in your keys in `.env`:
+Set `GOOGLE_MAPS_API_KEY` for the Maps SDK of the target platform, `ORS_KEY` for [OpenRouteService](https://openrouteservice.org/dev/#/login), and `WAQI_TOKEN` for [WAQI](https://aqicn.org/data-platform/token/). Use platform-specific Maps keys in separate build environments. Values bundled into the app are visible to clients. Apply provider restrictions and quotas and keep client secrets out of the app.
 
-```env
-GOOGLE_MAPS_API_KEY=""       # Google Cloud Console → Maps SDK for Android/iOS
-WAQI_TOKEN=""                # https://aqicn.org/data-platform/token/
-ORS_KEY=""                   # https://openrouteservice.org/dev/#/login
-SUPABASE_URL=""              # Supabase project → Settings → API
-SUPABASE_ANON=""             # Supabase project → Settings → API → anon key
-API_URL=""                   # Your backend URL (e.g. http://localhost:3000)
-GOOGLE_WEB_CLIENT_ID=""      # Google Cloud Console → OAuth 2.0 Credentials
-GOOGLE_ANDROID_CLIENT_ID=""  # Google Cloud Console → OAuth 2.0 Credentials
-```
+### 4. Configure native Google Sign-In
 
-> **Never commit `.env`** — it is gitignored. Use `.env.example` as a template.
+Configure the consent screen and OAuth clients in [Google Cloud](https://console.cloud.google.com/).
 
-### 4. Run the app
+- Android uses the package `com.ashwinsathiya.samfront` and the SHA-1 fingerprint of the signing certificate. Register each debug, release or Play signing certificate you use.
+- iOS uses the same bundle identifier. Set `GOOGLE_IOS_CLIENT_ID` to the iOS OAuth client ID. Expo derives the callback scheme from it.
+- Android uses only its registered package and certificate. `GOOGLE_WEB_CLIENT_ID` is optional on iOS. If supplied, use the Web OAuth client from the same project.
+
+### 5. Build the app
+
+Google Sign-In requires a native build. Rebuild after changing native configuration. Expo Go cannot run this flow.
 
 ```bash
-# Start Expo dev server
-npx expo start
-
-# Run on Android
 npx expo run:android
-
-# Run on iOS
+# or
 npx expo run:ios
 ```
 
----
+The Google SDK restores the signed-in account. AsyncStorage holds the activity choice per Google ID and a device-wide theme. Signing out keeps those preferences. Clearing app storage resets onboarding. Walkers start in walking mode and everyone else starts in cycling mode. Either mode can be selected on the map.
 
-## Environment Variables
-
-All secrets are injected through `app.config.js` via `process.env` and accessed in the app via `expo-constants`. No secrets are hardcoded in source.
-
-| Variable | Where to get it |
-|---|---|
-| `GOOGLE_MAPS_API_KEY` | [Google Cloud Console](https://console.cloud.google.com) → APIs & Services → Credentials |
-| `WAQI_TOKEN` | [aqicn.org/data-platform/token](https://aqicn.org/data-platform/token/) |
-| `ORS_KEY` | [openrouteservice.org](https://openrouteservice.org/dev/#/login) |
-| `SUPABASE_URL` | Supabase Dashboard → Project Settings → API |
-| `SUPABASE_ANON` | Supabase Dashboard → Project Settings → API → `anon` key |
-| `GOOGLE_WEB_CLIENT_ID` | Google Cloud Console → OAuth 2.0 Client IDs → Web |
-| `GOOGLE_ANDROID_CLIENT_ID` | Google Cloud Console → OAuth 2.0 Client IDs → Android |
+Existing users must sign in with Google and repeat onboarding on each device. The app no longer reads Supabase profiles or accepts passwords. The historical SQL migration is retained for reference.
 
 ---
 

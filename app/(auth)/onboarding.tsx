@@ -1,7 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
-import { type UserType } from "@/lib/supabase";
+import { type UserType } from "@/lib/preferences";
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
     ActivityIndicator,
@@ -44,7 +43,6 @@ const USER_TYPES: {
 
 export default function OnboardingScreen() {
     const { saveProfile } = useAuth();
-    const router = useRouter();
     const [selected, setSelected] = useState<UserType | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -56,12 +54,7 @@ export default function OnboardingScreen() {
         const err = await saveProfile(selected);
         setLoading(false);
 
-        if (err) {
-            setError(err);
-        } else {
-            // Fix: Explicitly redirect on success to ensure the user gets into the app
-            router.replace("/(tabs)");
-        }
+        if (err) setError(err);
     };
 
     return (
@@ -114,7 +107,7 @@ export default function OnboardingScreen() {
                     >
                         {loading
                             ? <ActivityIndicator color="#000" />
-                            : <Text className="text-black font-black text-lg tracking-[-0.3px]">Let's Get Started</Text>
+                            : <Text className="text-black font-black text-lg tracking-[-0.3px]">Get Started</Text>
                         }
                     </TouchableOpacity>
                 </View>

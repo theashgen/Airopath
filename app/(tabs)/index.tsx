@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Dimensions, FlatList, Platform,
+  Dimensions, FlatList,
   StatusBar, StyleSheet,
   Text, TouchableOpacity, View
 } from "react-native";
@@ -29,6 +29,7 @@ const SCREEN_WIDTH = Dimensions.get("window").width;
 type Mode = "start" | "end" | null;
 
 function Screen() {
+  const { activity } = useAuth();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const sheetRef = useRef<{ snapTo: (y: number) => void } | null>(null);
@@ -46,7 +47,7 @@ function Screen() {
   const [loading, setLoading] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [travelMode, setTravelMode] = useState<TravelMode>('cycling');
+  const [travelMode, setTravelMode] = useState<TravelMode>(activity === "walker" ? "walking" : "cycling");
   const [mapRegion, setMapRegion] = useState({
     latitude: 31.3260, longitude: 75.5762, latitudeDelta: 0.12, longitudeDelta: 0.12,
   });
@@ -109,7 +110,7 @@ function Screen() {
   const activeRoute = sortedRoutes[cardIndex] ?? null;
 
   // Must be declared at top level — not inside JSX (Rules of Hooks)
-  const onViewableChanged = useRef(({ viewableItems }: any) => {
+  const onViewableChanged = useCallback(({ viewableItems }: any) => {
     if (viewableItems[0]) {
       const idx = viewableItems[0].index ?? 0;
       setCardIndex((prev) => {
@@ -120,8 +121,8 @@ function Screen() {
         return prev;
       });
     }
-  }).current;
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
+  }, []);
+  const viewabilityConfig = useMemo(() => ({ itemVisiblePercentThreshold: 50 }), []);
 
   /* ── Location search ──────────────────────────────────────── */
   const animatePinDrop = (coords: LatLon, otherPin: LatLon | null) => {
@@ -422,12 +423,8 @@ function Screen() {
 }
 
 export default function Index() {
-  const { session, profile } = useAuth();
-  // AuthGate redirects after render. Avoid starting location and Maps before then.
-  if (!session || !profile) return null;
-
-  // The Android Maps SDK throws on a native thread if the key is absent.
-  if (Platform.OS === "android" && !GOOGLE_MAPS_API_KEY.trim()) {
+  // The Maps SDK throws on a native thread if the key is absent.
+  if (!GOOGLE_MAPS_API_KEY.trim()) {
     return (
       <View className="flex-1 items-center justify-center px-8 bg-bg dark:bg-bg-dark">
         <Text className="text-xl font-bold text-ink dark:text-ink-dark">Map unavailable</Text>

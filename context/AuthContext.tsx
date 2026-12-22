@@ -1,251 +1,112 @@
-import { supabase, type Profile, type UserType } from "@/lib/supabase";
-import { type Session } from "@supabase/supabase-js";
-import { makeRedirectUri } from "expo-auth-session";
-import * as QueryParams from "expo-auth-session/build/QueryParams";
-import * as Linking from "expo-linking";
-import * as WebBrowser from "expo-web-browser";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from "@/constants/env";
+import { readActivity, saveActivity, type UserType } from "@/lib/preferences";
+import { GoogleSignin, type User } from "@react-native-google-signin/google-signin";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Alert, Platform } from "react-native";
 
-// Required so the in-app browser closes itself after the OAuth redirect
-// fires (Android in particular needs this to dismiss the custom tab).
-WebBrowser.maybeCompleteAuthSession();
+type Account = Pick<User["user"], "id" | "email" | "name">;
 
 interface AuthCtx {
-  session: Session | null;
-  profile: Profile | null;
+  user: Account | null;
+  activity: UserType | null;
   loading: boolean;
   googleLoading: boolean;
-  signIn: (email: string, password: string) => Promise<string | null>;
-  signUp: (email: string, password: string) => Promise<string | null>;
   signInWithGoogle: () => Promise<string | null>;
-  saveProfile: (userType: UserType) => Promise<string | null>;
+  saveProfile: (activity: UserType) => Promise<string | null>;
   signOut: () => Promise<void>;
 }
 
-const Ctx = createContext<AuthCtx>({
-  session: null,
-  profile: null,
-  loading: true,
-  googleLoading: false,
-  signIn: async () => null,
-  signUp: async () => null,
-  signInWithGoogle: async () => null,
-  saveProfile: async () => null,
-  signOut: async () => {},
-});
+const Ctx = createContext<AuthCtx | null>(null);
+const configured = Platform.OS === "android" || (Platform.OS === "ios" && !!GOOGLE_IOS_CLIENT_ID);
 
-// The redirect target Google/Supabase send the browser back to once auth
-// completes. In Expo Go this resolves to an `exp://` proxy URL; in dev/prod
-// builds it resolves to `<scheme>://`. This exact value must be added to
-// Supabase Dashboard → Authentication → URL Configuration → Redirect URLs.
-const redirectTo = makeRedirectUri();
-const authUnavailable = "Sign-in is unavailable. This build is missing its Supabase configuration.";
-
-/**
- * Extracts the session tokens Supabase appends to the redirect URL
- * (`#access_token=...&refresh_token=...`) and persists them as the active
- * session. Works whether the URL arrives via the in-app browser result or a
- * cold-start deep link.
- */
-async function createSessionFromUrl(url: string) {
-  if (!supabase) return null;
-  const { params, errorCode } = QueryParams.getQueryParams(url);
-
-  if (errorCode) throw new Error(errorCode);
-
-  const { access_token, refresh_token } = params;
-  if (!access_token || !refresh_token) return null;
-
-  const { data, error } = await supabase.auth.setSession({
-    access_token,
-    refresh_token,
+if (configured) {
+  GoogleSignin.configure({
+    // Android only needs the Google profile. Supplying a Web ID requests a server ID token.
+    webClientId: Platform.OS === "ios" ? GOOGLE_WEB_CLIENT_ID || undefined : undefined,
+    iosClientId: GOOGLE_IOS_CLIENT_ID || undefined,
   });
-  if (error) throw error;
-  return data.session;
+}
+
+async function loadAccount({ id, email, name }: Account) {
+  return { user: { id, email, name }, activity: await readActivity(id) };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(Boolean(supabase));
+  const [account, setAccount] = useState<Awaited<ReturnType<typeof loadAccount>> | null>(null);
+  const [loading, setLoading] = useState(true);
   const [googleLoading, setGoogleLoading] = useState(false);
-  // Prevents the same deep-link URL from being processed twice (once from
-  // the WebBrowser result, once from the Linking "url" event).
-  const handledUrls = useRef(new Set<string>());
-
-  const handleAuthDeepLink = async (url: string | null) => {
-    if (!url || handledUrls.current.has(url)) return;
-    if (!url.includes("access_token") && !url.includes("error")) return;
-    handledUrls.current.add(url);
-    try {
-      await createSessionFromUrl(url);
-    } catch (e) {
-      console.warn("OAuth deep link error:", e);
-    }
-  };
-
-  const fetchProfile = async (userId: string) => {
-    if (!supabase) return;
-    const { data } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-    setProfile(data ?? null);
-  };
+  const signingIn = useRef(false);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session)
-        fetchProfile(session.user.id).finally(() => setLoading(false));
-      else setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session) {
-        // Keep loading=true while profile is fetching to prevent
-        // AuthGate from briefly flashing /login or /onboarding
-        setLoading(true);
-        fetchProfile(session.user.id).finally(() => setLoading(false));
-      } else {
-        setProfile(null);
-        setLoading(false);
+    let active = true;
+    async function restore() {
+      try {
+        if (!configured || !GoogleSignin.hasPreviousSignIn()) return;
+        const result = await GoogleSignin.signInSilently();
+        if (result.type === "success") {
+          const saved = await loadAccount(result.data.user);
+          if (active) setAccount(saved);
+        }
+      } catch {
+        // Leave the login screen available for an interactive retry.
+      } finally {
+        if (active) setLoading(false);
       }
-    });
-
-    // Handles the case where the OS opens the app directly via the OAuth
-    // redirect link (e.g. the app was killed and relaunched by the browser).
-    Linking.getInitialURL().then(handleAuthDeepLink);
-    const linkSub = Linking.addEventListener("url", ({ url }) =>
-      handleAuthDeepLink(url),
-    );
-
-    return () => {
-      subscription.unsubscribe();
-      linkSub.remove();
-    };
+    }
+    restore();
+    return () => { active = false; };
   }, []);
 
-  const signIn = async (
-    email: string,
-    password: string,
-  ): Promise<string | null> => {
-    if (!supabase) return authUnavailable;
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    return error?.message ?? null;
-  };
-
-  const signUp = async (
-    email: string,
-    password: string,
-  ): Promise<string | null> => {
-    if (!supabase) return authUnavailable;
-    const { error } = await supabase.auth.signUp({ email, password });
-    return error?.message ?? null;
-  };
-
-  /**
-   * Google OAuth via Supabase.
-   *
-   * Flow:
-   *  1. Ask Supabase for the provider auth URL (`skipBrowserRedirect: true`
-   *     so *we* control how it opens, instead of it navigating away).
-   *  2. Open that URL in an in-app browser tab and wait for it to redirect
-   *     back to our app's `redirectTo` deep link.
-   *  3. Pull the access/refresh tokens Supabase appended to the redirect
-   *     URL and store them as the active session.
-   *
-   * Requires, in the Supabase Dashboard:
-   *  - Authentication → Providers → Google: enabled with client id/secret.
-   *  - Authentication → URL Configuration → Redirect URLs: must include the
-   *    value of `redirectTo` above (log it once to confirm in each env).
-   */
-  const signInWithGoogle = async (): Promise<string | null> => {
-    if (!supabase) return authUnavailable;
+  async function signInWithGoogle() {
+    if (signingIn.current) return null;
+    if (!configured) return "Google Sign-In is unavailable in this build.";
+    signingIn.current = true;
     setGoogleLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
-      });
-      if (error) throw error;
-      if (!data?.url) throw new Error("Could not start Google sign-in.");
-
-      const result = await WebBrowser.openAuthSessionAsync(
-        data.url,
-        redirectTo,
-      );
-
-      if (result.type === "success") {
-        const newSession = await createSessionFromUrl(result.url);
-        if (!newSession) return "Google sign-in did not return a session.";
-        return null;
-      }
-
-      if (result.type === "cancel" || result.type === "dismiss") {
-        // User closed the browser themselves — not an error to surface.
-        return null;
-      }
-
-      return "Google sign-in could not be completed.";
-    } catch (e) {
-      return e instanceof Error ? e.message : "Google sign-in failed.";
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const result = await GoogleSignin.signIn();
+      if (result.type === "success") setAccount(await loadAccount(result.data.user));
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "Google sign-in failed. Please try again.";
     } finally {
+      signingIn.current = false;
       setGoogleLoading(false);
     }
-  };
+  }
 
-  const saveProfile = async (userType: UserType): Promise<string | null> => {
-    if (!session) return "Not authenticated";
-    if (!supabase) return authUnavailable;
-    const { error } = await supabase.from("profiles").upsert({
-      id: session.user.id,
-      user_type: userType,
-    });
-    if (!error) await fetchProfile(session.user.id);
-    return error?.message ?? null;
-  };
+  async function saveProfile(activity: UserType) {
+    if (!account) return "Please sign in again.";
+    try {
+      await saveActivity(account.user.id, activity);
+      setAccount({ ...account, activity });
+      return null;
+    } catch {
+      return "Could not save your preference on this device. Please try again.";
+    }
+  }
 
-  const signOut = async () => {
-    await supabase?.auth.signOut();
-    setProfile(null);
-  };
+  async function signOut() {
+    try {
+      await GoogleSignin.signOut();
+      setAccount(null);
+    } catch {
+      Alert.alert("Could not sign out", "Please try again.");
+    }
+  }
 
   return (
-    <Ctx.Provider
-      value={{
-        session,
-        profile,
-        loading,
-        googleLoading,
-        signIn,
-        signUp,
-        signInWithGoogle,
-        saveProfile,
-        signOut,
-      }}
-    >
+    <Ctx.Provider value={{
+      user: account?.user ?? null, activity: account?.activity ?? null,
+      loading, googleLoading, signInWithGoogle, saveProfile, signOut,
+    }}>
       {children}
     </Ctx.Provider>
   );
 }
 
-export const useAuth = () => useContext(Ctx);
+export function useAuth() {
+  const auth = useContext(Ctx);
+  if (!auth) throw new Error("AuthProvider is missing");
+  return auth;
+}

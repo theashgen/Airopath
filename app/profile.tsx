@@ -26,17 +26,12 @@ const USER_TYPE_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
 };
 
 export default function ProfileScreen() {
-    const { signOut, session, profile } = useAuth();
+    const { signOut, user, activity } = useAuth();
     const { theme: t, isDark, toggle } = useTheme();
 
-    const email = session?.user?.email ?? "";
-    // Derive display name from email (part before @) or Google metadata
-    const displayName =
-        (session?.user?.user_metadata?.full_name as string) ||
-        (session?.user?.user_metadata?.name as string) ||
-        email.split("@")[0] ||
-        "User";
-    const userTypeKey = profile?.user_type ?? "";
+    const email = user?.email ?? "";
+    const displayName = user?.name || email.split("@")[0] || "User";
+    const userTypeKey = activity ?? "";
     const userTypeLabel = USER_TYPE_LABELS[userTypeKey] ?? "Not set";
     const userTypeIcon: keyof typeof Feather.glyphMap =
         USER_TYPE_ICONS[userTypeKey] ?? "user";
@@ -106,18 +101,11 @@ export default function ProfileScreen() {
                     <Text className="text-[11px] font-extrabold tracking-[1.2px] mb-3.5 text-inkMuted dark:text-inkMuted-dark">
                         ACCOUNT
                     </Text>
-                    <View className="flex-row items-center gap-3 border-b pb-4 border-border dark:border-border-dark">
+                    <View className="flex-row items-center gap-3">
                         <View className="w-[38px] h-[38px] rounded-[10px] border items-center justify-center bg-bg dark:bg-bg-dark border-border dark:border-border-dark">
                             <Feather name="mail" size={18} color={t.text} />
                         </View>
                         <Text className="text-base font-bold flex-1 text-ink dark:text-ink-dark" numberOfLines={1}>{email}</Text>
-                    </View>
-                    <View className="flex-row items-center gap-3 pt-1">
-                        <View className="w-[38px] h-[38px] rounded-[10px] border items-center justify-center bg-bg dark:bg-bg-dark border-border dark:border-border-dark">
-                            <Feather name="key" size={18} color={t.text} />
-                        </View>
-                        <Text className="text-base font-bold flex-1 text-ink dark:text-ink-dark">Password</Text>
-                        <Feather name="chevron-right" size={16} color={t.textMuted} />
                     </View>
                 </View>
 
