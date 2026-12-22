@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Dimensions, FlatList,
+  Dimensions, FlatList, Platform,
   StatusBar, StyleSheet,
   Text, TouchableOpacity, View
 } from "react-native";
@@ -13,6 +13,8 @@ import LoadingOverlay from "@/components/common/LoadingOverlay";
 import LocationSearch, { LatLon } from "@/components/map/LocationSearch";
 import PinBar from "@/components/map/PinBar";
 import RouteCard from "@/components/map/RouteCard";
+import { GOOGLE_MAPS_API_KEY } from "@/constants/env";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { analyzeRoutes, TravelMode } from "@/lib/routeService";
 import { Feather, Ionicons } from "@expo/vector-icons";
@@ -420,6 +422,22 @@ function Screen() {
 }
 
 export default function Index() {
+  const { session, profile } = useAuth();
+  // AuthGate redirects after render. Avoid starting location and Maps before then.
+  if (!session || !profile) return null;
+
+  // The Android Maps SDK throws on a native thread if the key is absent.
+  if (Platform.OS === "android" && !GOOGLE_MAPS_API_KEY.trim()) {
+    return (
+      <View className="flex-1 items-center justify-center px-8 bg-bg dark:bg-bg-dark">
+        <Text className="text-xl font-bold text-ink dark:text-ink-dark">Map unavailable</Text>
+        <Text className="mt-2 text-center text-inkSub dark:text-inkSub-dark">
+          This build is missing its Google Maps API key.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <Screen />

@@ -46,6 +46,7 @@ const Ctx = createContext<AuthCtx>({
 // builds it resolves to `<scheme>://`. This exact value must be added to
 // Supabase Dashboard → Authentication → URL Configuration → Redirect URLs.
 const redirectTo = makeRedirectUri();
+const authUnavailable = "Sign-in is unavailable. This build is missing its Supabase configuration.";
 
 /**
  * Extracts the session tokens Supabase appends to the redirect URL
@@ -54,6 +55,7 @@ const redirectTo = makeRedirectUri();
  * cold-start deep link.
  */
 async function createSessionFromUrl(url: string) {
+  if (!supabase) return null;
   const { params, errorCode } = QueryParams.getQueryParams(url);
 
   if (errorCode) throw new Error(errorCode);
@@ -72,7 +74,7 @@ async function createSessionFromUrl(url: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(supabase));
   const [googleLoading, setGoogleLoading] = useState(false);
   // Prevents the same deep-link URL from being processed twice (once from
   // the WebBrowser result, once from the Linking "url" event).
@@ -90,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const fetchProfile = async (userId: string) => {
+    if (!supabase) return;
     const { data } = await supabase
       .from("profiles")
       .select("*")
@@ -99,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (!supabase) return;
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session)
@@ -138,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ): Promise<string | null> => {
+    if (!supabase) return authUnavailable;
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -149,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ): Promise<string | null> => {
+    if (!supabase) return authUnavailable;
     const { error } = await supabase.auth.signUp({ email, password });
     return error?.message ?? null;
   };
@@ -170,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    *    value of `redirectTo` above (log it once to confirm in each env).
    */
   const signInWithGoogle = async (): Promise<string | null> => {
+    if (!supabase) return authUnavailable;
     setGoogleLoading(true);
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -208,6 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const saveProfile = async (userType: UserType): Promise<string | null> => {
     if (!session) return "Not authenticated";
+    if (!supabase) return authUnavailable;
     const { error } = await supabase.from("profiles").upsert({
       id: session.user.id,
       user_type: userType,
@@ -217,7 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await supabase?.auth.signOut();
     setProfile(null);
   };
 
