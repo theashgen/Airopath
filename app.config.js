@@ -1,3 +1,5 @@
+const iosClientId = process.env.GOOGLE_IOS_CLIENT_ID?.trim();
+
 export default {
   "expo": {
     "name": "AiroPath",
@@ -19,11 +21,6 @@ export default {
         "foregroundImage": "./assets/images/light-icon.png",
         "monochromeImage": "./assets/images/dark-icon.png"
       },
-      "config": {
-        "googleMaps": {
-          "apiKey": process.env.GOOGLE_MAPS_API_KEY
-        }
-      },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.ashwinsathiya.samfront"
@@ -34,6 +31,14 @@ export default {
     },
     "plugins": [
       "expo-router",
+      ["react-native-maps", {
+        androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
+        iosGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY
+      }],
+      ...(iosClientId ? [[
+        "@react-native-google-signin/google-signin",
+        { iosUrlScheme: iosClientId.split(".").reverse().join(".") }
+      ]] : []),
       [
         "expo-location",
         {
@@ -57,7 +62,7 @@ export default {
         "expo-build-properties",
         {
           "android": {
-            "compileSdkVersion": 35,
+            "compileSdkVersion": 36,
             "targetSdkVersion": 35,
             "minSdkVersion": 26
           }
@@ -73,14 +78,11 @@ export default {
       "eas": {
         "projectId": "74c83049-3727-4169-9bdf-9a3acf60bd06"
       },
-      apiUrl: process.env.API_URL,
       googleMapsKey: process.env.GOOGLE_MAPS_API_KEY,
       waqiToken: process.env.WAQI_TOKEN,
       orsKey: process.env.ORS_KEY,
-      supabaseUrl: process.env.SUPABASE_URL,
-      supabaseAnon: process.env.SUPABASE_ANON,
       googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
-      googleAndroidClientId: process.env.GOOGLE_ANDROID_CLIENT_ID
+      googleIosClientId: iosClientId
     }
   }
 }

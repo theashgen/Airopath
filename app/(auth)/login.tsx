@@ -1,124 +1,80 @@
 import { useAuth } from "@/context/AuthContext";
-import { useTheme } from "@/context/ThemeContext";
-import { AntDesign } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { Feather } from "@expo/vector-icons";
+import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import { useState } from "react";
-import {
-    ActivityIndicator, KeyboardAvoidingView, Platform,
-    Text, TextInput, TouchableOpacity, View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+const features = [
+  ["map-pin", "Plan your trip", "Search for places or drop pins on the map."],
+  ["map", "Compare routes", "See time and distance for walking or cycling."],
+  ["wind", "Check the air", "Compare estimated air quality along each route."],
+] as const;
+
 export default function LoginScreen() {
-    const router = useRouter();
-    const { signIn, signInWithGoogle, googleLoading } = useAuth();
-    const { theme: t } = useTheme();
+  const { googleLoading, signInWithGoogle } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
 
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
+  async function openGoogle() {
+    setStarted(true);
+    setError(null);
+    setError(await signInWithGoogle());
+  }
 
-    const handleLogin = async () => {
-        if (!email || !password) { setError("Please fill in all fields."); return; }
-        setLoading(true); setError(null);
-        const err = await signIn(email.trim(), password);
-        setLoading(false);
-        if (err) setError(err);
-    };
-
-    const handleGoogle = async () => {
-        setError(null);
-        const err = await signInWithGoogle();
-        if (err) setError(err);
-    };
-
-    const busy = loading || googleLoading;
-
-    return (
-        <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
-            <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-                <View className="flex-1 justify-center px-7">
-                    <Text className="text-[42px] font-black mb-2.5 tracking-[-1.5px] text-ink dark:text-ink-dark">
-                        Sign In
-                    </Text>
-                    <Text className="text-base mb-9 leading-[23px] text-inkSub dark:text-inkSub-dark">
-                        Enter your details or continue with social media
-                    </Text>
-
-                    <View className="w-full">
-                        <View className="flex-row items-center justify-center my-6">
-                            <Text className="text-[13px] font-semibold text-inkMuted dark:text-inkMuted-dark">
-                                • Or Continue with •
-                            </Text>
-                        </View>
-
-                        <View className="flex-row justify-center gap-4">
-                            <TouchableOpacity
-                                className={`w-16 h-16 rounded-[18px] border-[1.5px] items-center justify-center border-border dark:border-border-dark bg-surface dark:bg-surface-dark ${busy ? "opacity-50" : ""}`}
-                                onPress={handleGoogle}
-                                disabled={busy}
-                                activeOpacity={0.85}
-                            >
-                                {googleLoading
-                                    ? <ActivityIndicator color={t.text} />
-                                    : <AntDesign name="google" size={24} color={t.text} />
-                                }
-                            </TouchableOpacity>
-                        </View>
-
-                        <Text className="text-[13px] mb-2 ml-0.5 mt-4 font-semibold tracking-[0.2px] text-inkSub dark:text-inkSub-dark">
-                            Email Address
-                        </Text>
-                        <TextInput
-                            className="rounded-2xl border px-[18px] py-[17px] text-base mb-4 font-medium border-border dark:border-border-dark bg-surface2 dark:bg-surface2-dark text-ink dark:text-ink-dark"
-                            placeholder="you@example.com"
-                            placeholderTextColor={t.textMuted}
-                            value={email}
-                            onChangeText={setEmail}
-                            autoCapitalize="none"
-                            keyboardType="email-address"
-                        />
-
-                        <Text className="text-[13px] mb-2 ml-0.5 font-semibold tracking-[0.2px] text-inkSub dark:text-inkSub-dark">
-                            Password
-                        </Text>
-                        <TextInput
-                            className="rounded-2xl border px-[18px] py-[17px] text-base mb-4 font-medium border-border dark:border-border-dark bg-surface2 dark:bg-surface2-dark text-ink dark:text-ink-dark"
-                            placeholder="••••••••"
-                            placeholderTextColor={t.textMuted}
-                            value={password}
-                            onChangeText={setPassword}
-                            secureTextEntry
-                        />
-
-                        {error && (
-                            <Text className="text-danger text-[13px] -mt-1 mb-4 ml-0.5 font-semibold">
-                                {error}
-                            </Text>
-                        )}
-
-                        <TouchableOpacity
-                            className={`rounded-2xl py-5 items-center mt-3 bg-ink dark:bg-ink-dark ${busy ? "opacity-50" : ""}`}
-                            onPress={handleLogin}
-                            disabled={busy}
-                            activeOpacity={0.85}
-                        >
-                            {loading
-                                ? <ActivityIndicator color={t.bg} />
-                                : <Text className="font-black text-lg tracking-[-0.3px] text-bg dark:text-bg-dark">Sign In</Text>
-                            }
-                        </TouchableOpacity>
-                    </View>
-
-                    <View className="flex-row justify-center mt-9">
-                        <Text className="text-sm text-inkMuted dark:text-inkMuted-dark">Don't have an account? </Text>
-                        <TouchableOpacity onPress={() => router.push("/register")}>
-                            <Text className="text-sm font-extrabold underline text-ink dark:text-ink-dark">Register</Text>
-                        </TouchableOpacity>
-                    </View>
+  return (
+    <SafeAreaView className="flex-1 bg-black">
+      <ScrollView contentContainerClassName="grow px-7 pt-8 pb-6">
+        <View className="flex-row items-center gap-2">
+          <Feather name="wind" size={24} color="white" />
+          <Text className="text-xl font-black text-white">AiroPath</Text>
+        </View>
+        <View className="flex-1 justify-center py-9">
+          <Text className="text-4xl leading-[44px] font-black tracking-tight text-white">
+            Find a route with cleaner air.
+          </Text>
+          <View className="mt-9 gap-6">
+            {features.map(([icon, title, description]) => (
+              <View key={icon} className="flex-row gap-4 items-center">
+                <View className="w-12 h-12 rounded-2xl bg-zinc-900 items-center justify-center">
+                  <Feather name={icon} size={22} color="white" />
                 </View>
-            </KeyboardAvoidingView>
-        </SafeAreaView>
-    );
+                <View className="flex-1">
+                  <Text className="text-base font-bold text-white">{title}</Text>
+                  <Text className="mt-1 text-sm leading-5 text-zinc-400">{description}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+        {error && (
+          <Text accessibilityRole="alert" className="mb-4 text-center text-red-400">{error}</Text>
+        )}
+        {!started && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityHint="Opens Google sign-in"
+            className="flex-row justify-center items-center gap-2 rounded-2xl bg-white py-4 mb-3"
+            onPress={openGoogle}
+          >
+            <Text className="text-base font-extrabold text-black">Next</Text>
+            <Feather name="arrow-right" size={18} color="black" />
+          </TouchableOpacity>
+        )}
+        <View className="items-center">
+          {googleLoading ? (
+            <ActivityIndicator color="white" style={{ height: 52 }} />
+          ) : (
+            <GoogleSigninButton
+              size={GoogleSigninButton.Size.Wide}
+              color={GoogleSigninButton.Color.Light}
+              style={{ width: 260, height: 52 }}
+              onPress={openGoogle}
+            />
+          )}
+          <Text className="mt-3 text-sm text-zinc-400">Preferences stay on this device.</Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }

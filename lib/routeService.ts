@@ -80,7 +80,7 @@ const generateViaPoints = (start: number[], end: number[]) => {
 const fetchRoute = async (coordinates: number[][], name: string, mode: TravelMode = 'cycling') => {
     const orsProfile = mode === 'cycling' ? 'cycling-regular' : 'foot-walking';
     try {
-        const res = await fetch(`https://api.openrouteservice.org/v2/directions/${orsProfile}/geojson`, {
+        const res = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${orsProfile}/geojson`, {
             method: "POST",
             headers: {
                 "Authorization": ORS_KEY,

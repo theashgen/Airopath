@@ -1,11 +1,16 @@
+import { useAuth } from "@/context/AuthContext";
 import { Stack } from "expo-router";
 
 export default function AuthLayout() {
+  const { user } = useAuth();
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login" options={{ animation: "fade" }} />
-      <Stack.Screen name="register" options={{ animation: "slide_from_right" }} />
-      <Stack.Screen name="onboarding" options={{ animation: "slide_from_right" }} />
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
     </Stack>
   );
 }
