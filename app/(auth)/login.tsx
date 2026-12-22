@@ -1,79 +1,75 @@
+import Brand from "@/components/common/Brand";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const features = [
-  ["map-pin", "Plan your trip", "Search for places or drop pins on the map."],
-  ["map", "Compare routes", "See time and distance for walking or cycling."],
-  ["wind", "Check the air", "Compare estimated air quality along each route."],
+  ["map-pin", "Plan your trip", "Search for a place or drop pins on the map."],
+  ["map", "Compare routes", "Check travel time and distance on foot or by bike."],
+  ["wind", "Check the air", "Compare the average air quality index (AQI) for each route."],
 ] as const;
 
 export default function LoginScreen() {
   const { googleLoading, signInWithGoogle } = useAuth();
+  const { theme: t, isDark } = useTheme();
   const [error, setError] = useState<string | null>(null);
-  const [started, setStarted] = useState(false);
-
-  async function openGoogle() {
-    setStarted(true);
-    setError(null);
-    setError(await signInWithGoogle());
-  }
-
   return (
-    <SafeAreaView className="flex-1 bg-black">
-      <ScrollView contentContainerClassName="grow px-7 pt-8 pb-6">
-        <View className="flex-row items-center gap-2">
-          <Feather name="wind" size={24} color="white" />
-          <Text className="text-xl font-black text-white">AiroPath</Text>
-        </View>
-        <View className="flex-1 justify-center py-9">
-          <Text className="text-4xl leading-[44px] font-black tracking-tight text-white">
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView contentContainerClassName="grow px-6 py-6">
+        <Brand />
+        <View className="flex-1 justify-center py-10">
+          <Text
+            className="text-[38px] leading-[43px] font-black tracking-tight"
+            style={{ color: t.text }}
+          >
             Find a route with cleaner air.
           </Text>
           <View className="mt-9 gap-6">
             {features.map(([icon, title, description]) => (
-              <View key={icon} className="flex-row gap-4 items-center">
-                <View className="w-12 h-12 rounded-2xl bg-zinc-900 items-center justify-center">
-                  <Feather name={icon} size={22} color="white" />
+              <View key={title} className="flex-row items-center gap-4">
+                <View
+                  className="w-12 h-12 rounded-xl items-center justify-center"
+                  style={{ backgroundColor: t.surface2 }}
+                >
+                  <Feather name={icon} size={22} color={t.text} />
                 </View>
-                <View className="flex-1">
-                  <Text className="text-base font-bold text-white">{title}</Text>
-                  <Text className="mt-1 text-sm leading-5 text-zinc-400">{description}</Text>
+                <View className="flex-1 gap-1">
+                  <Text className="text-base font-bold" style={{ color: t.text }}>
+                    {title}
+                  </Text>
+                  <Text className="text-sm leading-5" style={{ color: t.textSub }}>
+                    {description}
+                  </Text>
                 </View>
               </View>
             ))}
           </View>
         </View>
         {error && (
-          <Text accessibilityRole="alert" className="mb-4 text-center text-red-400">{error}</Text>
+          <Text accessibilityRole="alert" className="mb-4 text-center" style={{ color: t.danger }}>
+            {error}
+          </Text>
         )}
-        {!started && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityHint="Opens Google sign-in"
-            className="flex-row justify-center items-center gap-2 rounded-2xl bg-white py-4 mb-3"
-            onPress={openGoogle}
-          >
-            <Text className="text-base font-extrabold text-black">Next</Text>
-            <Feather name="arrow-right" size={18} color="black" />
-          </TouchableOpacity>
+        {googleLoading ? (
+          <ActivityIndicator color={t.accent} style={{ height: 58 }} />
+        ) : (
+          <GoogleSigninButton
+            size={GoogleSigninButton.Size.Wide}
+            color={isDark ? GoogleSigninButton.Color.Light : GoogleSigninButton.Color.Dark}
+            style={{ width: "100%", height: 58 }}
+            onPress={async () => {
+              setError(null);
+              setError(await signInWithGoogle());
+            }}
+          />
         )}
-        <View className="items-center">
-          {googleLoading ? (
-            <ActivityIndicator color="white" style={{ height: 52 }} />
-          ) : (
-            <GoogleSigninButton
-              size={GoogleSigninButton.Size.Wide}
-              color={GoogleSigninButton.Color.Light}
-              style={{ width: 260, height: 52 }}
-              onPress={openGoogle}
-            />
-          )}
-          <Text className="mt-3 text-sm text-zinc-400">Preferences stay on this device.</Text>
-        </View>
+        <Text className="mt-3 text-center text-sm" style={{ color: t.textMuted }}>
+          Preferences stay on this device.
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -2,6 +2,8 @@ import Constants from "expo-constants";
 
 export const GOOGLE_MAPS_API_KEY = Constants.expoConfig?.extra?.googleMapsKey ?? "";
 
+export const SIMULATE_AQI = Constants.expoConfig?.extra?.simulateAqi === true;
+
 // Route & AQI service keys
 export const WAQI_TOKEN = Constants.expoConfig?.extra?.waqiToken ?? "";
 export const ORS_KEY = Constants.expoConfig?.extra?.orsKey ?? "";

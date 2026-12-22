@@ -1,13 +1,12 @@
 import "@/global.css";
-import "react-native-gesture-handler";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { LogBox } from "react-native";
 import "react-native-reanimated";
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { ThemeProvider } from "@/context/ThemeContext";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 
 import * as SplashScreen from "expo-splash-screen";
 
@@ -21,6 +20,7 @@ SplashScreen.preventAutoHideAsync();
 function Navigation() {
   const { user, activity, loading } = useAuth();
   const ready = !!user && !!activity;
+  const { isDark } = useTheme();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -28,7 +28,7 @@ function Navigation() {
 
   if (loading) return null;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, statusBarStyle: isDark ? "light" : "dark" }}>
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
@@ -42,11 +42,12 @@ function Navigation() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <Navigation />
-        <StatusBar style="light" />
-      </AuthProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <AuthProvider>
+          <Navigation />
+        </AuthProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -11,6 +11,10 @@
     "preview": {
       "distribution": "internal"
     },
+    "showcase": {
+      "extends": "preview",
+      "env": { "AIROPATH_SHOWCASE": "1" }
+    },
     "production": {
       "autoIncrement": true,
       "android": {

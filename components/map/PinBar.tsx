@@ -1,80 +1,103 @@
-import { Text, TouchableOpacity, View } from "react-native";
-
-type Mode = "start" | "end" | null;
+import { useState } from "react";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { Tap, appear, selectionFeedback } from "@/components/common/Motion";
+import { useTheme } from "@/context/ThemeContext";
+import { Feather } from "@expo/vector-icons";
+import { Text, View } from "react-native";
+import type { LatLon } from "./LocationSearch";
 
 interface Props {
-  selecting: Mode;
-  startPin: { latitude: number; longitude: number } | null;
-  endPin: { latitude: number; longitude: number } | null;
+  selecting: "start" | "end" | null;
+  startPin: LatLon | null;
+  endPin: LatLon | null;
   startLabel: string | null;
   endLabel: string | null;
-  onSelectStart: () => void;
-  onSelectEnd: () => void;
+  onSelectStart?: () => void;
+  onSelectEnd?: () => void;
+  onSwap: () => void;
+  disabled: boolean;
 }
 
-const fmt = (p: { latitude: number; longitude: number }) =>
-  `${p.latitude.toFixed(3)}, ${p.longitude.toFixed(3)}`;
-
-export default function PinBar({
-  selecting, startPin, endPin, startLabel, endLabel, onSelectStart, onSelectEnd,
-}: Props) {
-  const startText =
-    selecting === "start" ? "tap map…"
-      : startLabel ? startLabel
-        : startPin ? fmt(startPin)
-          : "From";
-
-  const endText =
-    selecting === "end" ? "tap map…"
-      : endLabel ? endLabel
-        : endPin ? fmt(endPin)
-          : "To";
-
+export function Pin({ start }: { start: boolean }) {
+  const { theme: t } = useTheme();
   return (
-    <View className="flex-row items-center px-4 py-2 gap-2">
-      <TouchableOpacity
-        className={`flex-1 flex-row items-center gap-2 px-4 py-3 rounded-3xl border bg-surface dark:bg-surface-dark ${selecting === "start"
-            ? "border-ink dark:border-ink-dark"
-            : startPin
-              ? "border-border2 dark:border-border2-dark"
-              : "border-border dark:border-border-dark"
-          }`}
-        onPress={onSelectStart} activeOpacity={0.7}
-      >
-        <View className="w-2 h-2 rounded-full bg-ink dark:bg-ink-dark" />
-        <Text
-          className={`flex-1 text-[13px] font-medium ${(startPin || selecting === "start")
-              ? "text-ink dark:text-ink-dark"
-              : "text-inkMuted dark:text-inkMuted-dark"
-            }`}
-          numberOfLines={1}
-        >
-          {startText}
-        </Text>
-      </TouchableOpacity>
+    <View
+      className="w-7 h-7 rounded-full items-center justify-center border-2"
+      style={{ backgroundColor: start ? t.surface : t.accent, borderColor: start ? t.text : t.bg }}
+    >
+      <Text className="text-sm font-black" style={{ color: start ? t.accent : t.btnText }}>
+        {start ? "A" : "B"}
+      </Text>
+    </View>
+  );
+}
 
-      <Text className="text-base text-inkMuted dark:text-inkMuted-dark">→</Text>
-
-      <TouchableOpacity
-        className={`flex-1 flex-row items-center gap-2 px-4 py-3 rounded-3xl border bg-surface dark:bg-surface-dark ${selecting === "end"
-            ? "border-ink dark:border-ink-dark"
-            : endPin
-              ? "border-border2 dark:border-border2-dark"
-              : "border-border dark:border-border-dark"
-          }`}
-        onPress={onSelectEnd} activeOpacity={0.7}
+export default function PinBar(p: Props) {
+  const [flipped, setFlipped] = useState(false);
+  const rotation = useAnimatedStyle(() => ({
+    transform: [{ rotate: withTiming(flipped ? "180deg" : "0deg", { duration: 220 }) }],
+  }));
+  const { theme: t } = useTheme();
+  return (
+    <View
+      className="flex-row items-center rounded-2xl px-3 border"
+      style={{ backgroundColor: t.surface, borderColor: t.border }}
+    >
+      <View className="flex-1">
+        {(["start", "end"] as const).map((key) => {
+          const start = key === "start";
+          const pin = start ? p.startPin : p.endPin;
+          const label = start ? p.startLabel : p.endLabel;
+          const select = start ? p.onSelectStart : p.onSelectEnd;
+          const placeholder = start ? "Starting point" : "Destination";
+          const value =
+            p.selecting === key
+              ? "Tap the map"
+              : (label ??
+                (pin ? pin.latitude.toFixed(4) + ", " + pin.longitude.toFixed(4) : placeholder));
+          return (
+            <Tap
+              key={key}
+              accessibilityRole="button"
+              accessibilityLabel={pin ? placeholder + ", " + value : placeholder}
+              disabled={p.disabled || !select}
+              onPress={select}
+              className="flex-row gap-3 items-center min-h-[50px]"
+            >
+              <Pin start={start} />
+              <View
+                className="flex-1 justify-center min-h-[50px]"
+                style={{ borderTopWidth: start ? 0 : 1, borderColor: t.border }}
+              >
+                <Animated.View key={value} entering={pin ? appear : undefined}>
+                  <Text
+                    numberOfLines={1}
+                    className="text-base font-semibold"
+                    style={{ color: pin ? t.text : t.textSub }}
+                  >
+                    {value}
+                  </Text>
+                </Animated.View>
+              </View>
+            </Tap>
+          );
+        })}
+      </View>
+      <Tap
+        disabled={p.disabled || (!p.startPin && !p.endPin)}
+        accessibilityRole="button"
+        accessibilityLabel="Swap locations"
+        className="w-12 h-12 items-center justify-center"
+        onPress={() => {
+          selectionFeedback();
+          setFlipped((current) => !current);
+          p.onSwap();
+        }}
       >
-        <View className="w-2 h-2 rounded-full bg-inkSub dark:bg-inkSub-dark" />
-        <Text
-          className={`flex-1 text-[13px] font-medium ${(endPin || selecting === "end")
-              ? "text-ink dark:text-ink-dark"
-              : "text-inkMuted dark:text-inkMuted-dark"
-            }`}
-          numberOfLines={1}
-        >
-          {endText}
-        </Text>
-      </TouchableOpacity>
+        <Animated.View style={rotation}>
+          <Feather name="repeat" size={21} color={p.startPin || p.endPin ? t.text : t.border2} />
+        </Animated.View>
+      </Tap>
     </View>
   );
 }
